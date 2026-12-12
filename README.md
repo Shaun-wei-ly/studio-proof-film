@@ -1,3 +1,7 @@
+中文 | [English](README.en.md)
+
+---
+
 # Studio PROOF-FILM
 
 411 秒 / 1280×720
