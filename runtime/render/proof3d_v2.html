@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="zh">
+<head><meta charset="utf-8"><title>proof-film · segment3 v0.2</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body>
+<canvas id="cv"></canvas>
+<script>
+"use strict";
+/* 证明段 v0.2：多幕几何（系数塔 / 项幅柱+部分和 / 实轴区间 / 包络穹顶 / 复平面 / 收敛球）+ 镜头切换 + 光束指示 */
+const CV=document.getElementById("cv"),CX=CV.getContext("2d");
+const W=1280,H=720;CV.width=W;CV.height=H;
+let C=null,T=0;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+const easeOut=t=>1-Math.pow(1-clamp(t,0,1),3);
+function rng(seed){let a=seed>>>0;return function(){a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=(t+Math.imul(t^t>>>7,61|t))^t;return((t^t>>>14)>>>0)/4294967296;};}
+const V=(x,y,z)=>({x,y,z});
+const sub=(a,b)=>V(a.x-b.x,a.y-b.y,a.z-b.z), add=(a,b)=>V(a.x+b.x,a.y+b.y,a.z+b.z), mul=(a,s)=>V(a.x*s,a.y*s,a.z*s);
+const dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z, cross=(a,b)=>V(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);
+const len=a=>Math.hypot(a.x,a.y,a.z), norm=a=>{const l=len(a)||1;return V(a.x/l,a.y/l,a.z/l);};
+function camFor(shot,t){
+  const ks=shot.cam;let i=0;while(i<ks.length-1&&t>ks[i+1].t)i++;
+  const a=ks[i],b=ks[Math.min(i+1,ks.length-1)];
+  const p=b.t===a.t?0:smooth((t-a.t)/(b.t-a.t));
+  return {eye:add(mul(V(a.eye[0],a.eye[1],a.eye[2]),1-p),mul(V(b.eye[0],b.eye[1],b.eye[2]),p)),
+          target:add(mul(V(a.target[0],a.target[1],a.target[2]),1-p),mul(V(b.target[0],b.target[1],b.target[2]),p)),
+          fov:lerp(a.fov,b.fov,p)};
+}
+function basis(c){
+  const f=norm(sub(c.target,c.eye)), right=norm(cross(f,V(0,1,0))), up=cross(right,f);
+  return {f,right,up,focal:(H/2)/Math.tan(c.fov*Math.PI/360)};
+}
+function project(p,c,b){
+  const d=sub(p,c.eye), xv=dot(d,b.right), yv=dot(d,b.up), zv=dot(d,b.f);
+  if(zv<0.3)return null;
+  return {x:W/2+xv*b.focal/zv, y:H/2-yv*b.focal/zv, z:zv, s:b.focal/zv};
+}
+/* ---------- 场景 ---------- */
+function voidScene(t){ /* 星尘 */ }
+function towerScene(t){
+  const cam=camFor(CUR,t), b=basis(cam);
+  const grow=clamp((t-8)/50,0,1);
+  // 基座光
+  const base=project(V(0,0,0),cam,b);
+  if(base){const g=CX.createRadialGradient(base.x,base.y,4,base.x,base.y,300);g.addColorStop(0,"rgba(90,170,175,0.18)");g.addColorStop(1,"rgba(90,170,175,0)");CX.fillStyle=g;CX.fillRect(base.x-300,base.y-200,600,400);}
+  const rings=[];
+  for(let k=0;k<=8;k++){
+    const appear=clamp(grow*10-k,0,1); if(appear<=0)continue;
+    const y=k*0.92,R=2.5-k*0.09,N=6,pts=[];
+    for(let m=0;m<N;m++){const ang=m*Math.PI*2/N+k*0.30;pts.push(project(V(Math.cos(ang)*R,y,Math.sin(ang)*R),cam,b));}
+    rings.push(pts);
+    CX.strokeStyle="rgba(120,200,205,"+(0.10*appear).toFixed(3)+")";CX.lineWidth=1;
+    CX.beginPath();let st=false;for(const p of pts){if(!p){st=false;continue;}if(!st){CX.moveTo(p.x,p.y);st=true;}else CX.lineTo(p.x,p.y);}
+    CX.closePath();CX.stroke();
+    for(let m=0;m<N;m++){const p=pts[m];if(!p)continue;
+      const rr=Math.max(1.6,(0.11+0.16*Math.exp(-0.10*(k*N+m)))*p.s*0.55);
+      CX.fillStyle="hsla("+lerp(196,44,k/8)+",48%,"+(60-k*1.5)+"%,0.9)";
+      CX.beginPath();CX.arc(p.x,p.y,rr,0,Math.PI*2);CX.fill();}
+  }
+  if(t>=55){for(let k=0;k<8;k++){if(!rings[k]||!rings[k+1])continue;
+    for(let m=0;m<6;m++){const p1=rings[k][m],p2=rings[k+1][m];if(!p1||!p2)continue;
+      CX.strokeStyle="rgba(224,170,90,"+(0.15*clamp((t-55)/20,0,1)).toFixed(3)+")";CX.lineWidth=1;
+      CX.beginPath();CX.moveTo(p1.x,p1.y);CX.lineTo(p2.x,p2.y);CX.stroke();}}}
+  // 轴标
+  const a0=project(V(0,0,0),cam,b),a1=project(V(0,8.4,0),cam,b);
+  if(a0&&a1){CX.strokeStyle="rgba(140,200,205,0.16)";CX.lineWidth=1;CX.beginPath();CX.moveTo(a0.x,a0.y);CX.lineTo(a1.x,a1.y);CX.stroke();}
+  return {cam,b};
+}
+function barsScene(t){
+  const cam=camFor(CUR,t), b=basis(cam);
+  // 基线
+  const p0=project(V(-5,0,0),cam,b),p1=project(V(5,0,0),cam,b);
+  if(p0&&p1){CX.strokeStyle="rgba(120,150,150,0.25)";CX.beginPath();CX.moveTo(p0.x,p0.y);CX.lineTo(p1.x,p1.y);CX.stroke();}
+  // 项幅柱
+  let sum=0;const pts=[];
+  for(let i=0;i<14;i++){
+    const x=-4.6+i*0.66;
+    const h=Math.exp(-0.30*(i+1))*2.6;
+    const top=project(V(x,h,0),cam,b),bot=project(V(x,0,0),cam,b);
+    if(top&&bot){CX.strokeStyle="rgba(127,199,201,0.35)";CX.lineWidth=3;CX.beginPath();CX.moveTo(bot.x,bot.y);CX.lineTo(top.x,top.y);CX.stroke();
+      CX.fillStyle="rgba(127,199,201,0.8)";CX.beginPath();CX.arc(top.x,top.y,2,0,Math.PI*2);CX.fill();}
+    sum+=h; pts.push([x,sum*0.55]);
+  }
+  // 部分和曲线
+  CX.strokeStyle="rgba(224,170,90,0.8)";CX.lineWidth=1.4;CX.beginPath();let st=false;
+  for(const p of pts){const q=project(V(p[0],p[1],0),cam,b);if(!q){st=false;continue;}if(!st){CX.moveTo(q.x,q.y);st=true;}else CX.lineTo(q.x,q.y);}
+  CX.stroke();
+  return {cam,b};
+}
+function realScene(t){
+  const cam=camFor(CUR,t), b=basis(cam);
+  const a=project(V(-6,0.5,0),cam,b),c=project(V(6,0.5,0),cam,b);
+  if(a&&c){CX.strokeStyle="rgba(200,210,210,0.45)";CX.lineWidth=1.4;CX.beginPath();CX.moveTo(a.x,a.y);CX.lineTo(c.x,c.y);CX.stroke();}
+  for(let i=-6;i<=6;i++){
+    const p=project(V(i,0.5,0),cam,b),q=project(V(i,0.5+(i%2===0?0.18:0.10),0),cam,b);
+    if(p&&q){CX.strokeStyle="rgba(150,180,180,0.4)";CX.lineWidth=1;CX.beginPath();CX.moveTo(p.x,p.y);CX.lineTo(q.x,q.y);CX.stroke();}
+  }
+  // 收敛区间 |t|<r
+  const la=project(V(-3,0.5,0),cam,b),lb=project(V(3,0.5,0),cam,b);
+  if(la&&lb){CX.strokeStyle="rgba(224,170,90,0.85)";CX.lineWidth=3;CX.beginPath();CX.moveTo(la.x,la.y);CX.lineTo(lb.x,lb.y);CX.stroke();
+    CX.fillStyle="rgba(224,170,90,0.9)";CX.font="13px Consolas,monospace";CX.fillText("|t−t0| < ρ",(la.x+lb.x)/2-34,la.y+26);}
+  return {cam,b};
+}
+function envelopeScene(t){
+  const cam=camFor(CUR,t), b=basis(cam);
+  const a=clamp((t-95)/40,0,1);
+  for(let ri=0;ri<=8;ri++){
+    if(ri/8>a)continue;
+    const y=ri/8*7.4,R=4.4*(1-0.30*(ri/8));
+    CX.strokeStyle="rgba(160,70,42,"+(0.30*a).toFixed(3)+")";CX.lineWidth=1.1;
+    CX.beginPath();let st=false;
+    for(let ui=0;ui<=48;ui++){const u=ui/48*Math.PI*2;const p=project(V(Math.cos(u)*R,y,Math.sin(u)*R),cam,b);if(!p){st=false;continue;}if(!st){CX.moveTo(p.x,p.y);st=true;}else CX.lineTo(p.x,p.y);}
+    CX.stroke();
+  }
+  // 塔点
+  const grow=1;
+  for(let k=0;k<=8;k++){const y=k*0.92,R=2.5-k*0.09;
+    for(let m=0;m<6;m++){const ang=m*Math.PI/3+k*0.3;const p=project(V(Math.cos(ang)*R,y,Math.sin(ang)*R),cam,b);
+      if(p){CX.fillStyle="hsla("+lerp(196,44,k/8)+",48%,"+(60-k*1.5)+"%,0.9)";CX.beginPath();CX.arc(p.x,p.y,Math.max(1.6,p.s*0.02),0,Math.PI*2);CX.fill();}}}
+  return {cam,b};
+}
+function complexScene(t){
+  const cam=camFor(CUR,t), b=basis(cam);
+  // 竖直复平面（z=0）
+  CX.strokeStyle="rgba(120,150,150,0.16)";CX.lineWidth=1;
+  for(let i=-6;i<=6;i++){
+    const v1=project(V(i,0,0),cam,b),v2=project(V(i,6,0),cam,b);
+    const h1=project(V(-6,i*0.5+0.5,0),cam,b),h2=project(V(6,i*0.5+0.5,0),cam,b);
+    if(v1&&v2){CX.beginPath();CX.moveTo(v1.x,v1.y);CX.lineTo(v2.x,v2.y);CX.stroke();}
+    if(h1&&h2){CX.beginPath();CX.moveTo(h1.x,h1.y);CX.lineTo(h2.x,h2.y);CX.stroke();}
+  }
+  // 坐标轴
+  const ax=project(V(-5.5,2.4,0),cam,b),bx=project(V(5.5,2.4,0),cam,b);
+  const ay=project(V(0,0.2,0),cam,b),by=project(V(0,5.6,0),cam,b);
+  if(ax&&bx){CX.strokeStyle="rgba(200,210,210,0.4)";CX.lineWidth=1.2;CX.beginPath();CX.moveTo(ax.x,ax.y);CX.lineTo(bx.x,bx.y);CX.stroke();}
+  if(ay&&by){CX.strokeStyle="rgba(200,210,210,0.4)";CX.lineWidth=1.2;CX.beginPath();CX.moveTo(ay.x,ay.y);CX.lineTo(by.x,by.y);CX.stroke();}
+  CX.fillStyle="rgba(224,170,90,0.8)";CX.font="12px Consolas,monospace";
+  const rx=project(V(5.7,2.4,0),cam,b);if(rx)CX.fillText("Re",rx.x,rx.y+4);
+  const ry=project(V(0,5.8,0),cam,b);if(ry)CX.fillText("Im",ry.x,ry.y);
+  // 收敛圆（圆心 (0,2.4) 半径 2.2）
+  const cen=project(V(0,2.4,0),cam,b);
+  if(cen){
+    CX.strokeStyle="rgba(84,150,155,0.8)";CX.lineWidth=1.6;
+    CX.beginPath();let st=false;
+    for(let i=0;i<=64;i++){const u=i/64*Math.PI*2;const p=project(V(Math.cos(u)*2.2,2.4+Math.sin(u)*2.2,0),cam,b);if(!p){st=false;continue;}if(!st){CX.moveTo(p.x,p.y);st=true;}else CX.lineTo(p.x,p.y);}
+    CX.stroke();
+    CX.fillStyle="rgba(96,158,162,0.08)";CX.beginPath();CX.arc(cen.x,cen.y,2.2*b.focal/ (project(V(0,2.4,0),cam,b)?project(V(0,2.4,0),cam,b).z:1),0,Math.PI*2);CX.fill();
+  }
+  // 级数项点（螺旋收缩）
+  for(let i=0;i<30;i++){
+    const r=2.1*Math.exp(-0.11*i), th=i*0.7;
+    const p=project(V(Math.cos(th)*r,2.4+Math.sin(th)*r,0),cam,b);
+    if(p){CX.fillStyle="rgba(232,220,196,"+(0.75-i*0.018).toFixed(3)+")";CX.beginPath();CX.arc(p.x,p.y,2.2,0,Math.PI*2);CX.fill();}
+  }
+  return {cam,b};
+}
+function sphereScene(t){
+  const cam=camFor(CUR,t), b=basis(cam);
+  const R=6.3;
+  const cxs=0,cys=3.0;
+  for(let vi=1;vi<=7;vi++){
+    const phi=(vi/8)*Math.PI, y=cys+Math.cos(phi)*R, rr=Math.sin(phi)*R;
+    CX.strokeStyle="rgba(84,150,155,0.22)";CX.lineWidth=1;
+    CX.beginPath();let st=false;
+    for(let ui=0;ui<=48;ui++){const u=ui/48*Math.PI*2;const p=project(V(Math.cos(u)*rr,y,Math.sin(u)*rr),cam,b);if(!p){st=false;continue;}if(!st){CX.moveTo(p.x,p.y);st=true;}else CX.lineTo(p.x,p.y);}
+    CX.stroke();
+  }
+  for(let ui=0;ui<12;ui++){
+    const u=ui/12*Math.PI*2;
+    CX.strokeStyle="rgba(84,150,155,0.16)";CX.lineWidth=1;CX.beginPath();let st=false;
+    for(let vi=1;vi<=24;vi++){const phi=vi/24*Math.PI;const p=project(V(Math.cos(u)*Math.sin(phi)*R,cys+Math.cos(phi)*R,Math.sin(u)*Math.sin(phi)*R),cam,b);if(!p){st=false;continue;}if(!st){CX.moveTo(p.x,p.y);st=true;}else CX.lineTo(p.x,p.y);}
+    CX.stroke();
+  }
+  // 中心解点
+  const cp=project(V(0,cys,0),cam,b);if(cp){CX.fillStyle="rgba(200,240,220,0.9)";CX.beginPath();CX.arc(cp.x,cp.y,3.4,0,Math.PI*2);CX.fill();}
+  return {cam,b};
+}
+/* ---------- 光束指示 ---------- */
+function drawBeams(shot,t,cam,b){
+  const anchor={x:W*0.36,y:H*0.56};
+  for(const bm of (shot.beams||[])){
+    if(t<bm.t0||t>bm.t0+bm.dur+0.6)continue;
+    const drawOn=clamp((t-bm.t0)/0.6,0,1);
+    const fade=clamp((bm.t0+bm.dur+0.6-t)/0.6,0,1);
+    const a=Math.min(drawOn,fade);
+    for(const w of bm.to){
+      const p=project(V(w[0],w[1],w[2]),cam,b);
+      if(!p)continue;
+      CX.save();CX.globalAlpha=a*0.8;CX.strokeStyle="rgba(255,205,140,0.75)";CX.lineWidth=1.4;
+      CX.setLineDash([6,5]);CX.beginPath();CX.moveTo(anchor.x,anchor.y);CX.lineTo(lerp(anchor.x,p.x,drawOn),lerp(anchor.y,p.y,drawOn));CX.stroke();CX.setLineDash([]);
+      const pulse=0.6+0.4*Math.sin(t*8+w[0]);
+      CX.fillStyle="rgba(255,220,160,"+(0.5*pulse*a).toFixed(3)+")";CX.beginPath();CX.arc(p.x,p.y,4.2,0,Math.PI*2);CX.fill();
+      CX.strokeStyle="rgba(255,210,150,"+(0.5*a).toFixed(3)+")";CX.beginPath();CX.arc(p.x,p.y,8+3*pulse,0,Math.PI*2);CX.stroke();
+      CX.restore();
+    }
+  }
+}
+/* ---------- 文字 ---------- */
+const STY={
+  title:{size:56,font:"600 %dpx 'Cambria','Noto Serif SC',serif",color:"rgba(243,235,214,0.97)"},
+  peak:{size:50,font:"600 %dpx 'Cambria','Noto Serif SC',serif",color:"rgba(247,238,214,0.98)"},
+  body:{size:28,font:"400 %dpx 'Cambria','Noto Serif SC',serif",color:"rgba(228,220,202,0.96)"},
+  formula:{size:30,font:"italic %dpx 'Cambria Math','Times New Roman',serif",color:"rgba(240,228,198,0.97)"},
+  sub:{size:22,font:"400 %dpx 'Cambria','Noto Serif SC',serif",color:"rgba(160,175,178,0.9)"}
+};
+function drawMathText(text,x,y,size,font,color,alpha){
+  CX.save();CX.globalAlpha=alpha;CX.fillStyle=color;CX.textAlign="left";CX.shadowColor="rgba(255,190,120,0.22)";CX.shadowBlur=14;
+  let cx=x;
+  const parts=text.split(/(\^\{[^}]*\}|_\{[^}]*\})/);
+  for(const part of parts){
+    if(!part)continue;
+    let raised=false,lowered=false,t=part;
+    if(part.startsWith("^{")){raised=true;t=part.slice(2,-1);}
+    else if(part.startsWith("_{")){lowered=true;t=part.slice(2,-1);}
+    const fs=raised||lowered?Math.max(12,Math.round(size*0.62)):size;
+    CX.font=font.replace("%d",String(fs));
+    const yy=raised?y-size*0.42:(lowered?y+size*0.26:y);
+    CX.fillText(t,cx,yy);
+    cx+=CX.measureText(t).width;
+  }
+  CX.restore();
+}
+function drawLines(shot,t){
+  let y=H*0.38;
+  for(const ln of (shot.lines||[])){
+    const a=clamp((t-ln.t0)/0.7,0,1)*clamp((ln.t0+ln.dur-t)/0.7,0,1);
+    if(a<=0.01)continue;
+    const st=STY[ln.style]||STY.body;
+    let size=st.size;
+    CX.font=st.font.replace("%d",String(size));
+    while(CX.measureText(ln.text).width>W*0.56&&size>16){size-=2;CX.font=st.font.replace("%d",String(size));}
+    drawMathText(ln.text,W*0.09,y,size,st.font,st.color,a);
+    y+=(ln.style==="peak"||ln.style==="title")?72:46;
+  }
+}
+/* ---------- 后期 ---------- */
+function post(t){
+  const vg=CX.createRadialGradient(W/2,H/2,H*0.30,W/2,H/2,H*1.0);
+  vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,0.60)");
+  CX.fillStyle=vg;CX.fillRect(0,0,W,H);
+  const r=rng(Math.floor(t*30)+5);
+  CX.fillStyle="rgba(255,255,255,0.032)";for(let i=0;i<800;i++)CX.fillRect(r()*W,r()*H,1,1);
+  CX.fillStyle="rgba(224,170,90,0.72)";CX.font="12px Consolas,monospace";
+  CX.fillText("PROOF  ·  03  /  DERIVATION",48,52);
+  CX.fillStyle="rgba(140,160,160,0.55)";CX.font="11px Consolas,monospace";
+  CX.fillText("CAUCHY–KOVALEVSKAYA  ·  MAJORANT  CONSTRUCTION",48,72);
+}
+let CUR=null;
+function renderAt(t){
+  T=t;
+  const shots=C.shots;
+  let si=0;while(si<shots.length-1&&t>=shots[si].t1)si++;
+  const shot=shots[si];CUR=shot;
+  // 峰值效果
+  let shake=0,flash=0,zoom=1;
+  for(const pk of C.peaks){
+    const dt=t-pk.t;
+    if(dt>=-pk.pre&&dt<0){flash=Math.max(flash,0.05*easeOut((dt+pk.pre)/pk.pre));}
+    if(dt>=0&&dt<1.5){const g=Math.exp(-dt*3.0);shake=Math.max(shake,6*g);flash=Math.max(flash,0.18*g);zoom=Math.max(zoom,1+0.05*g);}
+  }
+  // 切镜闪
+  const cuts=C.audio.cuts;
+  for(const ct of cuts){const dt=t-ct;if(dt>=0&&dt<0.12){flash=Math.max(flash,0.10*(1-dt/0.12));}}
+  CX.setTransform(1,0,0,1,0,0);CX.clearRect(0,0,W,H);
+  const bg=CX.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,"#04070c");bg.addColorStop(.55,"#060a10");bg.addColorStop(1,"#04060a");
+  CX.fillStyle=bg;CX.fillRect(0,0,W,H);
+  const gl=CX.createRadialGradient(W*0.55,H*0.38,20,W*0.55,H*0.42,600);
+  gl.addColorStop(0,"rgba(90,140,150,0.10)");gl.addColorStop(1,"rgba(0,0,0,0)");
+  CX.fillStyle=gl;CX.fillRect(0,0,W,H);
+  CX.save();CX.translate(Math.sin(t*57)*shake,Math.cos(t*43)*shake);CX.translate(W/2,H/2);CX.scale(zoom,zoom);CX.translate(-W/2,-H/2);
+  // 场景
+  let ctx={cam:null,b:null};
+  const sc=shot.scene;
+  if(sc==="tower")ctx=towerScene(t);
+  else if(sc==="bars")ctx=barsScene(t);
+  else if(sc==="real")ctx=realScene(t);
+  else if(sc==="envelope")ctx=envelopeScene(t);
+  else if(sc==="complex")ctx=complexScene(t);
+  else if(sc==="sphere")ctx=sphereScene(t);
+  if(ctx.cam&&ctx.b)drawBeams(shot,t,ctx.cam,ctx.b);
+  CX.restore();
+  drawLines(shot,t);
+  if(flash>0.003){CX.fillStyle="rgba(255,245,225,"+flash.toFixed(3)+")";CX.fillRect(0,0,W,H);}
+  post(t);
+  return true;
+}
+window.loadEpisode=function(json){C=json;window.__ready=true;renderAt(0);return true;};
+window.renderAt=renderAt;window.__film={seek:renderAt};window.__ready=true;
+</script>
+</body>
+</html>

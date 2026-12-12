@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>proof-film · act1→act2 prototype</title>
+<style>html,body{margin:0;padding:0;background:#000;overflow:hidden}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<script>
+"use strict";
+/* ACT1 → ACT2 视觉原型（14s）
+   ACT1：烛光下的不规则卷轴/纸（右边受光，左半消隐，阴影扩大，卷轴退场）
+   ACT2：历史肖像 + 真实档案在光中浮现（做旧），运动中被移到左侧陪衬；文字与字幕同时浮现
+   window.renderAt(t) / __ready（等图片加载完） */
+const CV=document.getElementById("cv"),CX=CV.getContext("2d");
+const W=1280,H=720,DUR=14;CV.width=W;CV.height=H;
+let T=0;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const easeIO=t=>{t=clamp(t,0,1);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;};
+const easeOut=t=>1-Math.pow(1-clamp(t,0,1),3);
+function rng(seed){let a=seed>>>0;return function(){a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=(t+Math.imul(t^t>>>7,61|t))^t;return((t^t>>>14)>>>0)/4294967296;};}
+const noise=(t,s)=>Math.sin(t*1.7+s)*0.5+Math.sin(t*3.3+s*2.1)*0.3+Math.sin(t*7.1+s*3.7)*0.2;
+
+/* ---------- 素材 ---------- */
+const ASSETS={
+  kovalevskaya:{src:"../../proof/assets/archive/kovalevskaya.jpg",label:"KOVALEVSKAYA · 1850–1891"},
+  weierstrass:{src:"../../proof/assets/archive/weierstrass.jpg",label:"WEIERSTRASS · 1815–1897"},
+  cauchy:{src:"../../proof/assets/archive/cauchy.jpg",label:"CAUCHY · 1789–1857"},
+  doc:{src:null,label:"ARCHIVAL DOCUMENT · PLACEHOLDER"}
+};
+const IMG={};let loaded=0;
+function makePlaceholderDoc(){
+  const c=document.createElement("canvas");c.width=300;c.height=400;const g=c.getContext("2d");
+  g.fillStyle="#e2d6bd";g.fillRect(0,0,300,400);
+  g.strokeStyle="rgba(90,70,45,0.25)";g.lineWidth=1;
+  for(let y=40;y<360;y+=14){g.beginPath();g.moveTo(26,y);g.lineTo(274,y);g.stroke();}
+  g.strokeStyle="rgba(120,50,40,0.45)";g.lineWidth=2;g.strokeRect(24,24,252,352);
+  g.fillStyle="rgba(120,50,40,0.5)";g.font="10px Consolas,monospace";g.fillText("ARCHIVE",36,52);
+  g.strokeStyle="rgba(120,50,40,0.45)";g.beginPath();g.arc(250,352,18,0,Math.PI*2);g.stroke();
+  return c;
+}
+for(const k in ASSETS){
+  if(ASSETS[k].src){
+    const im=new Image();
+    im.onload=()=>{IMG[k]=im;loaded++;if(loaded===Object.keys(ASSETS).length){window.__ready=true;renderAt(0);}};
+    im.onerror=()=>{loaded++;if(loaded===Object.keys(ASSETS).length){window.__ready=true;renderAt(0);}};
+    im.src=ASSETS[k].src;
+  } else { IMG[k]=makePlaceholderDoc(); loaded++; }
+  if(loaded===Object.keys(ASSETS).length){window.__ready=true;renderAt(0);}
+}
+
+/* ---------- 通用绘制 ---------- */
+function grain(a,n,seed){const r=rng(seed);CX.fillStyle="rgba(255,255,255,"+a+")";for(let i=0;i<n;i++)CX.fillRect(r()*W,r()*H,1,1);}
+function vignette(a){const g=CX.createRadialGradient(W*0.55,H*0.45,H*0.25,W*0.55,H*0.45,H);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,"+a+")");CX.fillStyle=g;CX.fillRect(0,0,W,H);}
+function desk(t){
+  const g=CX.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#0a0805");g.addColorStop(.55,"#110d08");g.addColorStop(1,"#1a130c");
+  CX.fillStyle=g;CX.fillRect(0,0,W,H);
+  for(let i=0;i<50;i++){const y=i*15+4,r=rng(200+i);CX.strokeStyle="rgba(80,58,38,"+(0.03+r()*0.05)+")";CX.lineWidth=1+r()*2;CX.beginPath();for(let x=0;x<=W;x+=48)CX.lineTo(x,y+Math.sin(x*0.01+i)*2);CX.stroke();}
+}
+function candle(t,flameAmp){
+  const act2=clamp((t-5.4)/1.5,0,1);
+  const cx=lerp(1108,1186,act2),cy=lerp(372,596,act2);
+  const fl=1+flameAmp*noise(t*7.3,1.7);
+  // 光晕
+  const g=CX.createRadialGradient(cx,cy-26,4,cx,cy-26,520*fl);
+  g.addColorStop(0,"rgba(255,214,150,"+(0.42*fl).toFixed(3)+")");
+  g.addColorStop(.25,"rgba(255,180,110,0.16)");
+  g.addColorStop(1,"rgba(255,150,80,0)");
+  CX.fillStyle=g;CX.fillRect(0,0,W,H);
+  // 灯座
+  CX.fillStyle="rgba(40,30,20,0.9)";CX.beginPath();CX.ellipse(cx,cy+36,46,12,0,0,Math.PI*2);CX.fill();
+  CX.fillStyle="rgba(190,150,90,0.5)";CX.fillRect(cx-8,cy+4,16,30);
+  // 火焰
+  CX.save();CX.translate(cx,cy-4-Math.abs(noise(t*9.1,2.3))*2);CX.scale(1,1+flameAmp*noise(t*8.7,4.1)*0.12);
+  const fg=CX.createRadialGradient(0,-10,2,0,-8,26);
+  fg.addColorStop(0,"rgba(255,250,225,0.98)");fg.addColorStop(.45,"rgba(255,206,120,0.9)");fg.addColorStop(1,"rgba(255,140,60,0)");
+  CX.fillStyle=fg;CX.beginPath();CX.ellipse(0,-12,11,26,0,0,Math.PI*2);CX.fill();
+  CX.restore();
+}
+
+/* ---------- ACT1：不规则纸卷 + 右光左影 ---------- */
+function scrollPath(w,h,seed){
+  const r=rng(seed),n=22,pts=[];
+  // 上下边毛边，左右边卷曲
+  for(let i=0;i<=n;i++){const x=w*i/n;pts.push([x,-4-r()*8,true]);}
+  for(let i=n;i>=0;i--){const x=w*i/n;pts.push([x,h+3+r()*10,true]);}
+  CX.beginPath();
+  pts.forEach((p,i)=>{i?CX.lineTo(p[0],p[1]):CX.moveTo(p[0],p[1]);});
+  CX.closePath();
+}
+function drawAct1(t){
+  const out=clamp((t-4.9)/1.1,0,1);            // 卷轴退场
+  const a=1-clamp((t-5.1)/0.9,0,1);
+  if(a<=0.02)return;
+  CX.save();
+  CX.globalAlpha=a;
+  const rot=lerp(-0.012,0.02,easeIO(out));
+  const dx=lerp(0,90,easeOut(out)), dy=lerp(0,-26,easeOut(out));
+  CX.translate(640+dx,368+dy);CX.rotate(rot);CX.translate(-560/2,-440/2);
+  // 纸面
+  const pw=560,ph=440;
+  CX.shadowColor="rgba(0,0,0,0.75)";CX.shadowBlur=34;CX.shadowOffsetY=16;
+  scrollPath(pw,ph,42);
+  const pg=CX.createLinearGradient(0,0,pw*0.85,ph*0.2);
+  pg.addColorStop(0,"#c9bfa9");pg.addColorStop(.55,"#e3d8c1");pg.addColorStop(1,"#f3e9d2");
+  CX.fillStyle=pg;CX.fill();
+  CX.shadowBlur=0;CX.shadowOffsetY=0;
+  // 纤维与污渍
+  const r=rng(7);for(let i=0;i<200;i++){CX.strokeStyle="rgba(110,90,60,"+(0.02+r()*0.05)+")";CX.lineWidth=.7;const x=r()*pw,y=r()*ph;CX.beginPath();CX.moveTo(x,y);CX.lineTo(x+5+r()*20,y+(r()-.5)*2);CX.stroke();}
+  // 墨迹标题与公式
+  CX.fillStyle="#241d14";CX.font="600 40px 'Cambria','Noto Serif SC',serif";
+  CX.fillText("柯西—柯瓦列夫斯卡娅定理",34,86);
+  CX.strokeStyle="rgba(90,50,30,0.5)";CX.beginPath();CX.moveTo(34,102);CX.lineTo(pw-46,102);CX.stroke();
+  CX.fillStyle="#2a2218";CX.font="italic 36px 'Cambria Math',serif";
+  CX.fillText("∂u/∂t = ∂u/∂x",296,150);
+  CX.font="18px 'Cambria Math',serif";CX.fillStyle="rgba(70,56,40,0.85)";CX.fillText("u(x,0) = f(x)",296,184);
+  // 手绘柱 + 包络
+  const bx=42,by=ph-92,bw=430;
+  for(let i=0;i<11;i++){const h=Math.exp(-.34*i)*132;CX.fillStyle="rgba(40,32,22,0.7)";CX.fillRect(bx+i*(bw/11)+6,by-h,14,h);}
+  CX.strokeStyle="rgba(130,55,32,0.8)";CX.lineWidth=2;CX.beginPath();
+  for(let i=0;i<=60;i++){const x=bx+i*(bw/60),y=by-160*Math.exp(-.30*(i/60));i?CX.lineTo(x,y):CX.moveTo(x,y);}
+  CX.stroke();
+  CX.font="15px 'Consolas',monospace";CX.fillStyle="rgba(70,56,40,0.9)";CX.fillText("|aₙ| ≤ C / rⁿ",bx+300,by-146);
+  // 历史注脚
+  CX.font="13px 'Consolas',monospace";CX.fillStyle="rgba(90,74,52,0.9)";CX.fillText("CAUCHY 1842 · KOVALEVSKAYA 1874 · NORMAL FORM",34,ph-30);
+  // 右侧受光高光，左半消隐
+  CX.save();
+  CX.globalCompositeOperation="source-atop";
+  const lg=CX.createLinearGradient(0,0,pw,0);
+  lg.addColorStop(0,"rgba(20,14,8,0.92)");
+  lg.addColorStop(.45,"rgba(20,14,8,0.35)");
+  lg.addColorStop(.78,"rgba(255,226,170,0.10)");
+  lg.addColorStop(1,"rgba(255,236,190,0.22)");
+  CX.fillStyle=lg;CX.fillRect(0,0,pw,ph);
+  // 阴影从左边扩大（第一幕退场的"阴影吞噬"）
+  const sh=clamp((t-2.4)/2.6,0,1);
+  const sg=CX.createLinearGradient(0,0,pw*(0.5+0.55*sh),0);
+  sg.addColorStop(0,"rgba(6,4,2,"+(0.85*sh).toFixed(3)+")");sg.addColorStop(1,"rgba(6,4,2,0)");
+  CX.fillStyle=sg;CX.fillRect(0,0,pw,ph);
+  CX.restore();
+  CX.restore();
+}
+
+/* ---------- ACT2：照片做旧 + 移动 + 文字浮现 ---------- */
+function agedCard(key,img,x,y,w,h,rot,alpha,label){
+  CX.save();
+  CX.globalAlpha=alpha;
+  CX.translate(x,y);CX.rotate(rot);
+  // 相纸底
+  CX.shadowColor="rgba(0,0,0,0.7)";CX.shadowBlur=20;CX.shadowOffsetY=8;
+  CX.fillStyle="#d9cdb4";CX.fillRect(-w/2-6,-h/2-6,w+12,h+12);
+  CX.shadowBlur=0;CX.shadowOffsetY=0;
+  // 图像（做旧：去色 + 棕调 + 对比）
+  const off=document.createElement("canvas");off.width=Math.max(2,Math.round(w));off.height=Math.max(2,Math.round(h));
+  const g=off.getContext("2d");
+  g.filter="grayscale(0.55) sepia(0.45) contrast(1.10) brightness(1.14)";
+  try{g.drawImage(img,-w/2,-h/2,w,h);}catch(e){g.fillStyle="#333";g.fillRect(-w/2,-h/2,w,h);}
+  CX.drawImage(off,-w/2,-h/2);
+  // 暖调 + 边缘压暗
+  CX.fillStyle="rgba(90,60,28,0.10)";CX.fillRect(-w/2,-h/2,w,h);
+  const vg=CX.createLinearGradient(0,-h/2,0,h/2);
+  vg.addColorStop(0,"rgba(20,12,4,0.30)");vg.addColorStop(.35,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(20,12,4,0.38)");
+  CX.fillStyle=vg;CX.fillRect(-w/2,-h/2,w,h);
+  // 做旧：斑点/划痕
+  const r=rng(Math.round(x*13+y*7)+1);
+  CX.fillStyle="rgba(70,50,24,0.08)";for(let i=0;i<26;i++)CX.fillRect(-w/2+r()*w,-h/2+r()*h,1+r()*3,1+r()*2);
+  CX.strokeStyle="rgba(240,230,210,0.08)";CX.lineWidth=1;for(let i=0;i<3;i++){CX.beginPath();CX.moveTo(-w/2+r()*w,-h/2);CX.lineTo(-w/2+r()*w,h/2);CX.stroke();}
+  // 边框与胶带
+  CX.strokeStyle="rgba(60,48,32,0.5)";CX.lineWidth=1.4;CX.strokeRect(-w/2,-h/2,w,h);
+  CX.fillStyle="rgba(235,220,180,0.22)";CX.fillRect(-w/2-2,-h/2-10,36,16);CX.fillRect(w/2-34,-h/2-10,36,16);
+  // 标签
+  if(label){
+    CX.fillStyle="rgba(10,8,6,0.42)";CX.fillRect(-w/2,h/2-22,w,22);
+    CX.fillStyle="rgba(232,220,196,0.82)";CX.font="9px 'Consolas',monospace";CX.textAlign="center";
+    CX.fillText(label,0,h/2-7);CX.textAlign="left";
+  }
+  CX.restore();
+}
+
+function drawAct2(t){
+  const appear=t-5.6;
+  if(appear<0)return;
+  const pan=easeIO(clamp((t-6.6)/3.2,0,1));          // 镜头向左侧移，照片随之成为左侧陪衬
+  const camX=-230*pan, camY=0;
+  const PAR=0.55;                                     // 照片层视差
+  const px=camX*PAR, py=camY*PAR;
+  const dim=lerp(1,0.72,pan), move=pan;
+
+  // 初始簇 → 左侧列（3 张可核验肖像/占位；不伪造未核档案）
+  const K0={x:650,y:300,w:240,h:300,rot:0.012}, K1={x:300,y:170,w:132,h:140,rot:-0.02};
+  const W0={x:910,y:340,w:190,h:225,rot:-0.02}, W1={x:300,y:310,w:120,h:130,rot:0.015};
+  const P0={x:860,y:170,w:190,h:250,rot:0.02}, P1={x:300,y:450,w:120,h:140,rot:-0.01};
+  const C0={x:520,y:430,w:160,h:200,rot:-0.03};
+
+  const pos=(A,B)=>[lerp(A.x,B.x,move)+px,lerp(A.y,B.y,move)+py,lerp(A.w,B.w,move),lerp(A.h,B.h,move),lerp(A.rot,B.rot,move)];
+
+  const order=[
+    ["kovalevskaya",K0,K1,0.0,true],["weierstrass",W0,W1,0.25,true],
+    ["doc",P0,P1,0.1,true],["cauchy",C0,C0,0.45,false]
+  ];
+  for(const [key,A,B,delay,keep] of order){
+    const img=IMG[key];if(!img)continue;
+    const p=pos(A,B);
+    const al=clamp((appear-delay*1.1)/0.7,0,1)*dim*(keep?1:1-clamp(pan*1.8,0,1));
+    if(al<=0.01)continue;
+    agedCard(key,img,p[0],p[1],p[2],p[3],p[4],al,keep?ASSETS[key].label:"");
+  }
+
+  // 文字层（与照片运动同时浮现）
+  const txtA=clamp((t-8.0)/1.2,0,1)*clamp((pan-0.25)/0.5,0,1);
+  if(txtA>0.01){
+    CX.save();CX.globalAlpha=txtA;
+    CX.translate(-camX*0.18,0);
+    CX.fillStyle="rgba(240,233,218,0.97)";CX.font="600 38px 'Cambria','Noto Serif SC',serif";
+    CX.fillText("柯西—柯瓦列夫斯卡娅定理",640,244);
+    CX.fillStyle="rgba(224,170,90,0.9)";CX.font="16px 'Consolas',monospace";
+    CX.fillText("C A U C H Y   –   K O V A L E V S K A Y A   ·   1 8 7 4",640,276);
+    CX.fillStyle="rgba(217,208,190,0.92)";CX.font="400 27px 'Cambria','Noto Serif SC',serif";
+    CX.fillText("若右端与初始数据解析，方程存在唯一解析解",640,332);
+    CX.fillStyle="rgba(168,175,180,0.85)";CX.font="italic 20px 'Cambria','Noto Serif SC',serif";
+    CX.fillText("Kovalevskaya 将 Cauchy 的单方程结论推广至方程组",640,372);
+    CX.strokeStyle="rgba(224,130,60,0.45)";CX.lineWidth=1.2;
+    CX.beginPath();CX.moveTo(640,296);CX.lineTo(640+440*txtA,296);CX.stroke();
+    CX.restore();
+  }
+  // 字幕（与运动同时）
+  const subA=clamp((t-8.8)/0.9,0,1)*clamp((13.6-t)/0.8,0,1);
+  if(subA>0.01){
+    CX.save();CX.globalAlpha=subA;CX.textAlign="center";
+    CX.fillStyle="rgba(235,225,205,0.95)";CX.font="400 26px 'Cambria','Noto Serif SC',serif";
+    CX.fillText("定理要求方程已解出最高阶导数（正常形式）",W/2,650);
+    CX.textAlign="left";CX.restore();
+  }
+}
+
+function renderAt(t){
+  T=t;
+  CX.setTransform(1,0,0,1,0,0);CX.clearRect(0,0,W,H);
+  desk(t);
+  // 光：第一幕烛光在右，第二幕光位略变
+  const act2=clamp((t-5.4)/1.5,0,1);
+  const flameAmp=lerp(1,0.35,act2);
+  candle(t,flameAmp);
+  drawAct1(t);
+  // 过渡黑场
+  const black=Math.sin(clamp((t-5.2)/1.2,0,1)*Math.PI)*0.55;
+  if(black>0.01){CX.fillStyle="rgba(0,0,0,"+black.toFixed(3)+")";CX.fillRect(0,0,W,H);}
+  drawAct2(t);
+  // 颗粒/暗角
+  grain(0.045,1000,Math.floor(t*30)+3);
+  vignette(0.62);
+  return true;
+}
+window.renderAt=renderAt;window.__film={seek:renderAt};window.loadEpisode=()=>true;
+window.__ready=false;
+renderAt(0);
+</script>
+</body>
+</html>

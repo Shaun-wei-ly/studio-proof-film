@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>proof-film · renderer v0.1</title>
+<style>
+ html,body{margin:0;padding:0;background:#04050a;overflow:hidden}
+ canvas{display:block}
+ #err{position:fixed;left:0;top:0;color:#f66;font:12px monospace;white-space:pre;z-index:99}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas><div id="err"></div>
+<script>
+"use strict";
+/* proof-film renderer v0.1 — 读 compiled beat-sheet，纯函数渲染。
+   window.loadEpisode(compiled) / window.renderAt(t) / window.__film.seek(t) / window.__ready */
+window.__errors=[];
+window.onerror=(m,s,l,c)=>{window.__errors.push(m+" @"+l+":"+c);document.getElementById("err").textContent=window.__errors.join("\n");};
+
+const CV=document.getElementById("cv"),CX=CV.getContext("2d");
+let S={C:null,t:0,W:1280,H:720,cache:{}};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+function easeInOut(t){t=clamp(t,0,1);return t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;}
+function easeOutExpo(t){t=clamp(t,0,1);return t>=1?1:1-Math.pow(2,-10*t);}
+function rng(seed){let a=seed>>>0;return function(){a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=(t+Math.imul(t^t>>>7,61|t))^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+/* ---------- 时间线 ---------- */
+function sectionAt(t){const ss=S.C.sections||[];for(let i=0;i<ss.length;i++){if(t>=ss[i].t0&&t<ss[i].t1)return ss[i];}return ss[ss.length-1];}
+function unitAt(t){const us=S.C.units||[];for(const u of us){if(t>=u.t0&&t<u.t1+1.6)return u;}return null;}
+function activeLine(t){for(const u of S.C.units){for(const ln of u.lines){if(t>=ln.t0&&t<ln.t1)return {u,ln};}}return null;}
+function E(t){const a=S.C.energy_anchors_s||[[0,0.05],[60,0.05]];if(t<=a[0][0])return a[0][1];if(t>=a[a.length-1][0])return a[a.length-1][1];for(let i=0;i<a.length-1;i++){if(t>=a[i][0]&&t<=a[i+1][0]){const k=(t-a[i][0])/Math.max(1e-6,a[i+1][0]-a[i][0]);return lerp(a[i][1],a[i+1][1],k);}}return 0.1;}
+
+/* ---------- 相机：基础运镜 + 事件 + 震动 ---------- */
+function cameraAt(t){
+  let scale=1.0,tx=0,ty=0,rot=0,shakeX=0,shakeY=0;
+  const e=E(t);
+  tx+=Math.sin(t*0.21)*3.2+6.0*(0.5-e);       // 持续漂移，随 E 变化
+  ty+=Math.cos(t*0.17)*2.4;
+  if(t<4.2){ const p=easeInOut(t/4.2); scale=0.92+0.08*p; tx+=lerp(10,0,p); } // S0 冷开场缓慢推近
+  if(t>=52){ const p=easeInOut((t-52)/8); scale=1.06-0.06*p; }                  // S5 收尾拉远
+  const evs=(S.C.events&&S.C.events.camera)||[];
+  for(const ev of evs){
+    const dur=Math.max(0.1,(ev.dur_beats||2)*0.5);
+    const p=clamp((t-ev.t)/dur,0,1);
+    if(t<ev.t||t>ev.t+dur+0.001)continue;
+    if(ev.move==="dolly_slow"){scale*=1+0.05*easeInOut(p);}
+    else if(ev.move==="pull_back"){scale*=1.07-0.07*easeInOut(p);ty+=6*(1-easeInOut(p));}
+    else if(ev.move==="push_in"){scale*=1+0.12*easeOutExpo(p);}
+    else if(ev.move==="pan"){tx+=lerp(0,-26,easeInOut(p));}
+    else if(ev.move==="rack_focus"){scale*=1+0.025*easeInOut(p);}
+    else if(ev.move==="drift"){/* 已在基础漂移里 */}
+  }
+  // 震动（只在爆点）
+  const shakes=(S.C.events&&S.C.events.shake)||[];
+  for(const sh of shakes){
+    const a=Math.abs(t-sh.t);
+    if(a<0.45){
+      const amp=(sh.level==="S3"?0.015:sh.level==="S2"?0.008:0.003)*S.W;
+      const d=Math.exp(-a*9);
+      shakeX+=amp*d*Math.sin(t*97+1.7);
+      shakeY+=amp*d*Math.cos(t*83+0.4);
+      rot+=amp*d*0.0006*Math.sin(t*61);
+    }
+  }
+  return {scale,tx,ty,rot,shakeX,shakeY};
+}
+
+/* ---------- 底图：工作台 + 纸 ---------- */
+function drawDesk(t){
+  const W=S.W,H=S.H,e=E(t);
+  const g=CX.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#05060a");g.addColorStop(.55,"#080a0f");g.addColorStop(1,"#0b0e12");
+  CX.fillStyle=g;CX.fillRect(0,0,W,H);
+  // 台面
+  CX.fillStyle="#0e1014";
+  CX.beginPath();CX.moveTo(0,H*.72);CX.lineTo(W,H*.64);CX.lineTo(W,H);CX.lineTo(0,H);CX.closePath();CX.fill();
+  // 单光源（左上）
+  const lg=CX.createRadialGradient(300,120,10,300,120,720);
+  lg.addColorStop(0,"rgba(255,196,120,"+(0.10+0.18*e).toFixed(3)+")");lg.addColorStop(1,"rgba(255,170,90,0)");
+  CX.fillStyle=lg;CX.fillRect(0,0,W,H);
+  // 纸
+  const paperA=clamp(t/3.2,0,1)*(1-clamp((t-56)/4,0,1));
+  if(paperA>0.01){
+    CX.save();CX.globalAlpha=paperA;
+    const px=170,py=86,pw=940,ph=520;
+    CX.fillStyle="#0b0d11";CX.strokeStyle="rgba(120,110,95,0.35)";CX.lineWidth=1.2;
+    CX.beginPath();CX.roundRect(px,py,pw,ph,6);CX.fill();CX.stroke();
+    // 纸纹
+    CX.strokeStyle="rgba(160,150,130,0.045)";CX.lineWidth=1;
+    for(let i=0;i<26;i++){const y=py+18+i*19;CX.beginPath();CX.moveTo(px+16,y);CX.lineTo(px+pw-16,y);CX.stroke();}
+    // 左灯照亮的区域
+    const pg=CX.createRadialGradient(px+260,py+140,20,px+260,py+140,560);
+    pg.addColorStop(0,"rgba(255,214,150,"+(0.05+0.10*e).toFixed(3)+")");pg.addColorStop(1,"rgba(255,190,120,0)");
+    CX.fillStyle=pg;CX.fillRect(px,py,pw,ph);
+    CX.restore();
+  }
+  // 桌面道具（简单剪影：书堆 / 圆规 / 笔）
+  CX.save();
+  CX.fillStyle="rgba(52,46,38,0.85)";
+  CX.fillRect(120,650,150,10); CX.fillRect(130,638,130,10); CX.fillRect(140,626,110,10);
+  CX.strokeStyle="rgba(180,160,130,0.5)"; CX.lineWidth=1.6;
+  CX.beginPath(); CX.arc(1120,620,34,Math.PI*0.15,Math.PI*1.85); CX.stroke();
+  CX.beginPath(); CX.moveTo(1120,586); CX.lineTo(1150,650); CX.stroke();
+  CX.strokeStyle="rgba(200,180,150,0.35)";
+  CX.beginPath(); CX.moveTo(980,672); CX.lineTo(1060,660); CX.stroke();
+  CX.restore();
+  // 常驻片头标签
+  if(t>4){
+    CX.save();
+    CX.globalAlpha=clamp((t-4)/1.5,0,1)*clamp((58-t)/2,0,1);
+    CX.font="13px 'Consolas', monospace"; CX.fillStyle="rgba(224,129,60,0.75)";
+    CX.fillText("PROOF-FILM · 60s VALIDATION",48,52);
+    CX.font="600 18px 'Segoe UI','Microsoft YaHei',sans-serif"; CX.fillStyle="rgba(230,222,206,0.72)";
+    CX.fillText("柯西—柯瓦列夫斯卡娅定理",48,78);
+    CX.restore();
+  }
+}
+
+/* ---------- 手写公式（S1） ---------- */
+function drawFormula(t){
+  const u=unitAt(t);
+  const p=clamp((t-4.2)/5.0,0,1);
+  if(t<4.0||t>14.0)return;
+  CX.save();
+  CX.globalAlpha=clamp((t-4.0)/1.5,0,1)*clamp((13.5-t)/1.5,0,1);
+  CX.strokeStyle="rgba(235,220,190,0.85)";CX.lineWidth=2.2;CX.lineCap="round";
+  const x0=360,y0=248,len=600;
+  const seg=Math.floor(28*p);
+  const chars="∂u/∂t = ∂u/∂x";
+  CX.font="42px 'Cambria Math', 'Times New Roman', serif";CX.fillStyle="rgba(238,225,200,0.9)";
+  CX.fillText(chars.slice(0,Math.floor(chars.length*p)),x0,y0);
+  // 下划线（手写速度）
+  CX.strokeStyle="rgba(224,129,60,0.55)";CX.lineWidth=1.4;
+  CX.beginPath();CX.moveTo(x0,y0+14);CX.lineTo(x0+len*Math.min(1,p*1.2),y0+14);CX.stroke();
+  // 右边小字：历史注脚
+  CX.font="15px 'Consolas', monospace";CX.fillStyle="rgba(160,150,132,0.6)";
+  CX.fillText("CAUCHY 1842 · KOVALEVSKAYA 1874 · NORMAL FORM",x0,y0+84);
+  CX.restore();
+}
+
+/* ---------- 中心栏（S3） ---------- */
+function drawTools(t){
+  if(t<12||t>21.5)return;
+  const u=S.C.units.find(x=>x.id==="U02");
+  let p=0;if(u){p=clamp((t-u.t0)/Math.max(0.5,u.t1-u.t0),0,1);}
+  CX.save();
+  CX.globalAlpha=clamp((t-12)/1.2,0,1)*clamp((21.5-t)/1.5,0,1);
+  CX.textAlign="center";
+  CX.font="16px 'Consolas', monospace";CX.fillStyle="rgba(224,129,60,0.9)";
+  CX.fillText("TOOLS REQUIRED",S.W/2,250);
+  CX.font="600 30px 'Segoe UI','Microsoft YaHei',sans-serif";CX.fillStyle="rgba(236,228,210,0.92)";
+  CX.fillText("需要的工具",S.W/2,300);
+  CX.font="20px 'Consolas','Microsoft YaHei',monospace";CX.fillStyle="rgba(150,170,175,0.75)";
+  CX.fillText("优级数  ·  形式幂级数  ·  Cauchy 估计",S.W/2,350);
+  CX.textAlign="left";CX.restore();
+}
+
+/* ---------- 几何舞台（S4） ---------- */
+function gx(x){return 240+x*760;}
+function gy(y){return 470-y*160;}
+function drawGeometry(t){
+  const u=unitAt(t);
+  if(!u||!u.geometry||u.geometry.op==="none")return;
+  const op=u.geometry.op;
+  const dur=Math.max(1,(u.geometry.duration_beats||8)*0.5);
+  const p=clamp((t-u.t0)/dur,0,1);
+  if(t<u.t0||t>u.t0+dur+2.0)return;
+  const e=E(t);
+  CX.save();
+  CX.globalAlpha=clamp((t-u.t0)/0.6,0,1)*clamp((u.t0+dur+2.0-t)/1.0,0,1);
+  if(op==="majorant_envelope"){
+    // 原级数柱 + 优级数包络
+    const n=12;
+    for(let i=0;i<n;i++){
+      const h=Math.exp(-0.34*i)*0.72*easeOutExpo(clamp(p*1.4-i*0.03,0,1));
+      const x=gx(i/(n-1)),y=gy(0);
+      const bh=h*230;
+      CX.fillStyle="rgba(120,190,200,0.55)";
+      CX.fillRect(x-9,y-bh,18,bh);
+      CX.fillStyle="rgba(224,129,60,0.8)";
+      CX.fillRect(x-9,y-bh-6,18,2);
+    }
+    // 包络
+    CX.strokeStyle="rgba(255,196,120,0.85)";CX.lineWidth=2;
+    CX.beginPath();
+    for(let i=0;i<=60;i++){
+      const q=i/60;const x=gx(q);const y=gy(0.86*Math.exp(-0.30*q)*(0.2+0.8*p));
+      i?CX.lineTo(x,y):CX.moveTo(x,y);
+    }
+    CX.stroke();
+    CX.font="15px 'Consolas', monospace";CX.fillStyle="rgba(224,129,60,0.9)";
+    CX.fillText("|a_n| ≤ C / r^n",gx(0.02),gy(0.88));
+  } else if(op==="series_expand"){
+    // 部分和曲线层叠
+    for(let k=0;k<4;k++){
+      CX.strokeStyle=["rgba(90,160,180,0.35)","rgba(120,190,200,0.5)","rgba(255,196,120,0.7)","rgba(255,214,150,0.9)"][k];
+      CX.lineWidth=1.4+k*0.5;CX.beginPath();
+      for(let i=0;i<=60;i++){
+        const x=gx(i/60);const xx=(i/60)*2;
+        let s=0;for(let n=0;n<=k+1;n++)s+=Math.pow(xx,n)/[1,1,2,6][Math.min(n,3)];
+        const y=gy(clamp(0.28*s*(0.3+0.7*p),0,1));
+        i?CX.lineTo(x,y):CX.moveTo(x,y);
+      }
+      CX.stroke();
+    }
+  } else if(op==="convergence_disk"){
+    // 柱状 + 收敛圆盘 + r>0
+    const n=14;
+    for(let i=0;i<n;i++){
+      const h=Math.exp(-0.30*i)*0.8*(0.2+0.8*p);
+      const x=gx(0.12+i*0.055),y=gy(0);
+      CX.fillStyle="rgba(120,190,200,0.5)";
+      CX.fillRect(x-6,y-h*210,12,h*210);
+    }
+    const r=0.34*easeOutExpo(p);
+    CX.strokeStyle="rgba(255,196,120,0.9)";CX.lineWidth=2;
+    CX.beginPath();CX.arc(gx(0.30),gy(0.02),r*230,0,Math.PI*2);CX.stroke();
+    CX.fillStyle="rgba(224,129,60,0.10)";CX.fill();
+    CX.font="15px 'Consolas', monospace";CX.fillStyle="rgba(255,214,150,0.9)";
+    CX.fillText("|x| < r",gx(0.02),gy(0.95));
+  } else if(op==="generalization_family"){
+    for(let k=0;k<5;k++){
+      CX.strokeStyle=k===2?"rgba(255,214,150,0.95)":"rgba(120,150,160,0.35)";
+      CX.lineWidth=k===2?2.2:1;
+      CX.beginPath();
+      for(let i=0;i<=60;i++){
+        const x=gx(i/60);const xx=(i/60-0.5)*2;
+        const y=gy(0.45+0.12*Math.sin(xx*2.2+k*0.5)*Math.exp(-xx*xx)*(0.3+0.7*p)+k*0.02);
+        i?CX.lineTo(x,y):CX.moveTo(x,y);
+      }
+      CX.stroke();
+    }
+    CX.font="14px 'Consolas', monospace";CX.fillStyle="rgba(160,170,175,0.7)";
+    CX.fillText("one parameter family of analytic solutions",gx(0.02),gy(0.06));
+  } else if(op==="coordinate_twist"){
+    CX.strokeStyle="rgba(120,190,200,0.3)";CX.lineWidth=1;
+    for(let i=0;i<10;i++){CX.beginPath();CX.moveTo(gx(i/9),gy(0));CX.lineTo(gx(i/9),gy(0.8*Math.sin(i+1)));CX.stroke();}
+  }
+  CX.restore();
+}
+
+/* ---------- fade 大字层（与逐字字幕分开） ---------- */
+function drawDisplays(t){
+  const list=(S.C.displays||[]);
+  for(const dp of list){
+    if(t<dp.t0-0.05||t>dp.t1+0.05)continue;
+    const fadeIn=clamp((t-dp.t0)/Math.max(0.1,dp.in_s),0,1);
+    const fadeOut=clamp((dp.t1-t)/Math.max(0.1,dp.out_s),0,1);
+    const a=Math.min(fadeIn,fadeOut);
+    if(a<=0.01)continue;
+    const STY={
+      theorem:{size:54,color:"rgba(240,233,218,0.97)",font:"600 %dpx 'Cambria','Noto Serif SC',serif",y:250},
+      statement:{size:30,color:"rgba(217,208,190,0.92)",font:"400 %dpx 'Cambria','Noto Serif SC',serif",y:306},
+      tool:{size:40,color:"rgba(127,199,201,0.95)",font:"600 %dpx 'Consolas','Microsoft YaHei',monospace",y:250},
+      concept:{size:42,color:"rgba(224,162,60,0.96)",font:"600 %dpx 'Cambria','Noto Serif SC',serif",y:242},
+      formula:{size:46,color:"rgba(237,230,216,0.95)",font:"italic 46px 'Cambria Math',serif",y:300},
+      history:{size:21,color:"rgba(201,161,94,0.9)",font:"400 21px 'Consolas',monospace",y:430},
+      quote:{size:25,color:"rgba(168,175,180,0.9)",font:"italic 25px 'Cambria','Noto Serif SC',serif",y:472},
+      close:{size:40,color:"rgba(240,233,218,0.96)",font:"400 40px 'Cambria','Noto Serif SC',serif",y:340}
+    };
+    const st=STY[dp.style]||STY.statement;
+    CX.save();CX.globalAlpha=a;
+    CX.textAlign="center";
+    CX.font=(st.font.indexOf("%d")>=0)?(st.font.replace("%d",String(st.size))):st.font;
+    CX.fillStyle=st.color;
+    CX.shadowColor="rgba(0,0,0,0.85)";CX.shadowBlur=14;
+    const dy=(1-fadeIn)*10;
+    CX.fillText(dp.text,S.W/2,st.y+dy);
+    if(dp.style==="theorem"){
+      const w=CX.measureText(dp.text).width;
+      CX.strokeStyle="rgba(224,129,60,0.55)";CX.lineWidth=1.4;
+      CX.beginPath();CX.moveTo(S.W/2-w/2,st.y+18);CX.lineTo(S.W/2+w/2,st.y+18);CX.stroke();
+    }
+    CX.shadowBlur=0;CX.textAlign="left";CX.restore();
+  }
+}
+
+/* ---------- 爆点 value-pop ---------- */
+function drawValuePop(t){
+  const vps=(S.C.events&&S.C.events.value_pop)||[];
+  for(const vp of vps){
+    const a=Math.abs(t-vp.t);
+    const dur=(vp.dur_beats||8)*0.5;
+    if(t<vp.t-0.1||t>vp.t+dur)continue;
+    const p=clamp((t-vp.t)/0.25,0,1),out=clamp((vp.t+dur-t)/0.4,0,1);
+    CX.save();CX.globalAlpha=p*out;
+    CX.font="700 76px 'Consolas', monospace";
+    CX.shadowColor="rgba(255,180,90,0.85)";CX.shadowBlur=26;
+    CX.fillStyle="rgba(245,232,208,0.96)";CX.textAlign="center";
+    CX.fillText(vp.text,S.W*0.70,250);
+    CX.shadowBlur=0;CX.textAlign="left";CX.restore();
+  }
+}
+
+/* ---------- 字幕（逐字） ---------- */
+function drawSubtitles(t){
+  const act=activeLine(t);
+  if(!act)return;
+  const {u,ln}=act;
+  const sec=sectionAt(t);
+  const isS4=sec&&sec.id==="S4";
+  const y=isS4?612:(sec&&sec.id==="S3"?400:622);
+  const size=isS4?32:30;
+  const colors={question:"rgba(150,200,230,0.95)",answer:"rgba(238,230,212,0.95)",label:"rgba(224,170,90,0.95)",quote:"rgba(240,232,214,0.95)"};
+  const weight={question:"300",answer:"600",label:"600",quote:"400"};
+  let shown=0;for(const ct of ln.char_times){if(ct<=t+0.001)shown++;else break;}
+  const text=ln.text.slice(0,shown);
+  CX.save();
+  CX.textAlign="center";
+  CX.font=weight[ln.style]+" "+size+"px "+(ln.style==="quote"?"'Cambria','Noto Serif SC',serif":"'Segoe UI','Microsoft YaHei',sans-serif");
+  CX.fillStyle=colors[ln.style]||colors.answer;
+  CX.shadowColor="rgba(0,0,0,0.9)";CX.shadowBlur=10;
+  CX.fillText(text,S.W/2,y);
+  // 光标（敲字时）
+  if(shown<ln.text.length){
+    const w=CX.measureText(text).width;
+    CX.fillStyle="rgba(224,129,60,0.9)";
+    CX.fillRect(S.W/2+w/2+4,y-size*0.75,3,size*0.8);
+  }
+  CX.shadowBlur=0;CX.restore();
+}
+
+/* ---------- 后期 ---------- */
+function drawPost(t){
+  const W=S.W,H=S.H;
+  CX.fillStyle="rgba(0,0,0,0.05)";
+  for(let y=0;y<H;y+=3)CX.fillRect(0,y,W,1);
+  const vg=CX.createRadialGradient(W/2,H/2,H*0.35,W/2,H/2,H*0.95);
+  vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,0.6)");
+  CX.fillStyle=vg;CX.fillRect(0,0,W,H);
+  const r=rng(Math.floor(t*1000)+7);
+  CX.fillStyle="rgba(255,255,255,0.045)";
+  for(let i=0;i<700;i++)CX.fillRect(r()*W,r()*H,1,1);
+  // 随 E 递增的竖向光带（中后段元素感）
+  const e=E(t); const streaks=Math.floor(26*e);
+  for(let i=0;i<streaks;i++){
+    const x=r()*W, h=40+r()*180, a=0.03+0.05*e;
+    CX.fillStyle="rgba(255,196,120,"+a.toFixed(3)+")";
+    CX.fillRect(x,H*0.18+r()*H*0.5,1,h);
+  }
+}
+
+/* ---------- HUD（仅 debug） ---------- */
+function drawHUD(t){
+  if(!location.search.includes("debug"))return;
+  CX.save();CX.font="12px 'Consolas', monospace";CX.fillStyle="rgba(200,200,200,0.65)";
+  CX.fillText("t="+t.toFixed(2)+"s  E="+E(t).toFixed(2)+"  sec="+(sectionAt(t)||{}).id,16,20);
+  CX.restore();
+}
+
+function renderAt(t){
+  S.t=t;
+  const cam=cameraAt(t);
+  CX.setTransform(1,0,0,1,0,0);
+  CX.clearRect(0,0,S.W,S.H);
+  CX.save();
+  CX.translate(S.W/2+cam.tx+cam.shakeX,S.H/2+cam.ty+cam.shakeY);
+  CX.scale(cam.scale,cam.scale);CX.rotate(cam.rot);
+  CX.translate(-S.W/2,-S.H/2);
+  drawDesk(t);
+  drawGeometry(t);
+  drawDisplays(t);
+  drawValuePop(t);
+  CX.restore();
+  drawSubtitles(t);
+  drawPost(t);
+  drawHUD(t);
+  return true;
+}
+
+function loadEpisode(compiled){
+  S.C=compiled;S.cache={};
+  const cv=compiled.meta||{};S.W=1280;S.H=720;
+  // 允许 meta 里放大尺寸
+  if(compiled.canvas){S.W=compiled.canvas.w||1280;S.H=compiled.canvas.h||720;}
+  CV.width=S.W;CV.height=S.H;CV.style.width=S.W+"px";CV.style.height=S.H+"px";
+  window.__ready=true;renderAt(0);return true;
+}
+window.loadEpisode=loadEpisode;window.renderAt=renderAt;window.__film={seek:renderAt};
+window.__getErrors=()=>window.__errors.slice();
+if(window.__EP__){loadEpisode(window.__EP__);}
+else{window.__ready=true;}
+</script>
+</body>
+</html>

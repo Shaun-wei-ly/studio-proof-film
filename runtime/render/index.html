@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>studio · renderer v0.1</title>
+<style>
+  html,body{margin:0;padding:0;background:#05070a;overflow:hidden}
+  canvas{display:block}
+  #err{position:fixed;left:0;top:0;color:#ff5b5b;font:12px monospace;white-space:pre;z-index:99}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="err"></div>
+<script>
+"use strict";
+/* ============================================================
+   studio/runtime/render/index.html  —  纯函数渲染器 v0.1
+   契约：
+     window.loadEpisode(ep)  载入 episode（JSON 对象）
+     window.renderAt(t)      渲染第 t 秒的那一帧（无状态、确定性）
+     window.__film.seek(t)   兼容 capture.py 的旧接口
+     window.__ready          载入完成标记
+   原则：第 t 帧只由 t 决定；所有随机数用固定种子；不读写跨帧状态。
+   ============================================================ */
+
+window.__errors = [];
+window.onerror = function (m, s, l, c, e) {
+  window.__errors.push(String(m) + " @" + l + ":" + c);
+  document.getElementById("err").textContent = window.__errors.join("\n");
+};
+
+const CV = document.getElementById("cv");
+const CTX = CV.getContext("2d");
+
+/* ---------- 数学 ---------- */
+const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+const add = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+const mul = (a, s) => [a[0]*s, a[1]*s, a[2]*s];
+const dot = (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const len = (a) => Math.sqrt(dot(a, a));
+const norm = (a) => { const l = len(a) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+const lerp = (a, b, t) => a + (b - a) * t;
+const lerp3 = (a, b, t) => [lerp(a[0],b[0],t), lerp(a[1],b[1],t), lerp(a[2],b[2],t)];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+function ease(name, t) {
+  t = clamp(t, 0, 1);
+  switch (name) {
+    case "linear": return t;
+    case "expoOut": return t >= 1 ? 1 : 1 - Math.pow(2, -10 * t);
+    case "expoInOut": return t < 0.5 ? Math.pow(2, 20*t-10)/2 : (2 - Math.pow(2, -20*t+10))/2;
+    case "quartOut": return 1 - Math.pow(1 - t, 4);
+    case "spring": { const c = 1.70158; return 1 + (c+1)*Math.pow(t-1,3) + c*Math.pow(t-1,2); }
+    default: return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2;  // inOutCubic
+  }
+}
+
+/* 固定种子随机：避免任何 Math.random */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function noise1(x) {  // 平滑噪声：三个正弦叠加
+  return (Math.sin(x*1.7) * 0.5 + Math.sin(x*3.1+1.7) * 0.3 + Math.sin(x*7.3+4.2) * 0.2);
+}
+
+/* ---------- 状态 ---------- */
+const S = { ep: null, t: 0, W: 1280, H: 720, cached: {} };
+
+/* ---------- 默认 episode（直接打开页面也能看） ---------- */
+const DEFAULT_EP = {
+  id: "camera-test-01",
+  title: "Studio Camera Test 01",
+  format: "explainer",
+  canvas: { w: 1280, h: 720, fps: 30 },
+  duration: 6.0,
+  shots: [
+    { id: "s01", t0: 0.0, t1: 2.0, name: "establish", camera: { move: "static", pos: [-2.4, 1.7, 6.4], target: [0, 1.7, 0.4], fov: 42, shake: 0.05, seed: 3 } },
+    { id: "s02", t0: 2.0, t1: 4.0, name: "push-in", camera: { move: "push-in", from: [-1.1, 1.7, 6.2], to: [0, 1.85, 3.1], target: [0, 1.85, 0.45], fov: 42, ease: "expoOut", shake: 0.03, seed: 5 } },
+    { id: "s03", t0: 4.0, t1: 6.0, name: "orbit", camera: { move: "orbit", target: [0, 2.0, 0.5], radius: 4.4, height: 2.05, yaw_from: -26, yaw_to: 24, fov: 40, ease: "inOutCubic", shake: 0.04, seed: 7 } }
+  ],
+  layers: [
+    { type: "stars3d", count: 280, seed: 11 },
+    { type: "grid3d", color: "#1d3b3f", seed: 2 },
+    { type: "panels3d", items: [
+      { pos: [-2.7, 1.55, 2.2], w: 2.1, h: 1.25, kicker: "CAMERA", title: "static", lines: ["establish", "no movement"], accent: "#E0813C" },
+      { pos: [0, 2.05, 0.45], w: 2.5, h: 1.55, kicker: "SHOT 02", title: "push-in", lines: ["dolly toward subject", "parallax: visible"], accent: "#57C7C9" },
+      { pos: [2.7, 1.55, 2.2], w: 2.1, h: 1.25, kicker: "SHOT 03", title: "orbit", lines: ["yaw -26° → +24°", "fore/back reverse"], accent: "#B36BE0" }
+    ] },
+    { type: "ring3d", center: [0, 2.0, 0.5], radius: 1.02, color: "#E0813C" },
+    { type: "hud" },
+    { type: "post" }
+  ]
+};
+
+/* ---------- 相机 ---------- */
+function cameraAt(t) {
+  const shots = S.ep.shots;
+  let sh = shots[0];
+  for (const s of shots) { if (t >= s.t0 && t < s.t1) { sh = s; break; } if (t >= s.t1) sh = s; }
+  const c = sh.camera || {};
+  const u = clamp((t - sh.t0) / Math.max(1e-6, sh.t1 - sh.t0), 0, 1);
+  const e = ease(c.ease || "inOutCubic", u);
+  const v3 = (v, d) => (v ? [v[0], v[1], v[2]] : d);
+  let pos = v3(c.pos, [0, 1.7, 6]);
+  let target = v3(c.target, [0, 1.7, 0.4]);
+  let fov = c.fov != null ? c.fov : 42;
+  let roll = c.roll || 0;
+
+  if (c.move === "push-in" || c.move === "pull-out" || c.move === "truck" || c.move === "pedestal" || c.move === "crane") {
+    pos = lerp3(v3(c.from, pos), v3(c.to, [0, 1.7, 3]), e);
+    if (c.target_from && c.target_to) target = lerp3(v3(c.target_from, target), v3(c.target_to, target), e);
+  } else if (c.move === "pan" || c.move === "tilt") {
+    if (c.target_from && c.target_to) target = lerp3(v3(c.target_from, target), v3(c.target_to, target), e);
+  } else if (c.move === "orbit") {
+    const tg = target;
+    const yaw = lerp(c.yaw_from || 0, c.yaw_to || 30, e);
+    const r = c.radius || 4.4, h = c.height != null ? c.height : 2.0;
+    const rad = yaw * Math.PI / 180;
+    pos = [tg[0] + Math.sin(rad) * r, h, tg[2] + Math.cos(rad) * r];
+  } else if (c.move === "zoom") {
+    fov = lerp(c.fov_from != null ? c.fov_from : 42, c.fov_to != null ? c.fov_to : 30, e);
+  }
+
+  // 手持/轻微抖动（确定性）
+  const amp = c.shake || 0;
+  if (amp > 0) {
+    const sd = c.seed != null ? c.seed : 1;
+    pos = [pos[0] + noise1(t * 1.9 + sd) * 0.035 * amp,
+           pos[1] + noise1(t * 2.3 + sd + 11) * 0.035 * amp, pos[2]];
+    roll += noise1(t * 1.3 + sd + 23) * 0.6 * amp;
+  }
+  return { pos, target, fov, roll, shot: sh, u, e };
+}
+
+function makeCam(cam) {
+  const fwd = norm(sub(cam.target, cam.pos));
+  const right0 = norm(cross(fwd, [0, 1, 0]));
+  const up0 = norm(cross(right0, fwd));
+  const r = cam.roll * Math.PI / 180;
+  const cs = Math.cos(r), sn = Math.sin(r);
+  const right = add(mul(right0, cs), mul(up0, sn));
+  const up = add(mul(up0, cs), mul(right0, -sn));
+  const focal = (S.H / 2) / Math.tan((cam.fov * Math.PI / 180) / 2);
+  return { fwd, right, up, focal, pos: cam.pos };
+}
+
+function project(p, cam) {
+  const v = sub(p, cam.pos);
+  const z = dot(v, cam.fwd);
+  if (z < 0.08) return null;
+  const x = dot(v, cam.right), y = dot(v, cam.up);
+  return { x: S.W / 2 + x / z * cam.focal, y: S.H / 2 - y / z * cam.focal, z, scale: cam.focal / z };
+}
+
+/* ---------- 绘制 ---------- */
+function bg() {
+  const g = CTX.createLinearGradient(0, 0, 0, S.H);
+  g.addColorStop(0, "#05070a");
+  g.addColorStop(0.62, "#080c11");
+  g.addColorStop(1, "#0b1014");
+  CTX.fillStyle = g;
+  CTX.fillRect(0, 0, S.W, S.H);
+  const rg = CTX.createRadialGradient(S.W * 0.5, S.H * 0.72, 10, S.W * 0.5, S.H * 0.72, S.W * 0.6);
+  rg.addColorStop(0, "rgba(39,86,92,0.28)");
+  rg.addColorStop(1, "rgba(0,0,0,0)");
+  CTX.fillStyle = rg;
+  CTX.fillRect(0, 0, S.W, S.H);
+}
+
+function drawStars(cam, layer) {
+  if (!S.cached.stars || S.cached.starsSeed !== layer.seed) {
+    const rnd = mulberry32(layer.seed || 7);
+    const pts = [];
+    const n = layer.count || 260;
+    for (let i = 0; i < n; i++) {
+      pts.push([(rnd() - 0.5) * 40, rnd() * 14, (rnd() - 0.35) * 44]);
+    }
+    S.cached.stars = pts;
+    S.cached.starsSeed = layer.seed;
+  }
+  for (const p of S.cached.stars) {
+    const q = project(p, cam);
+    if (!q) continue;
+    const r = clamp(q.scale * 0.0028, 0.35, 2.0);
+    const tw = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(S.t * 1.9 + p[0] * 3.1 + p[2] * 1.7));
+    const a = clamp((0.55 - q.z * 0.012) * tw, 0.05, 0.8);
+    CTX.fillStyle = "rgba(200,225,230," + a.toFixed(3) + ")";
+    CTX.beginPath(); CTX.arc(q.x, q.y, r, 0, Math.PI * 2); CTX.fill();
+  }
+}
+
+function drawGrid(cam, layer) {
+  const col = layer.color || "#1d3b3f";
+  CTX.lineWidth = 1;
+  const x0 = -9, x1 = 9, z0 = -5, z1 = 13, step = 1.5;
+  for (let x = x0; x <= x1; x += step) {
+    for (let z = z0; z < z1; z += step) {
+      const a = project([x, 0, z], cam), b = project([x, 0, z + step], cam);
+      if (!a || !b) continue;
+      const wave = 0.7 + 0.3 * (0.5 + 0.5 * Math.sin(x * 0.35 + z * 0.25 - S.t * 1.4));
+      const d = clamp((1 - (a.z + b.z) / 2 / 20) * wave, 0.03, 0.7);
+      CTX.strokeStyle = hexA(col, d * 0.55);
+      CTX.beginPath(); CTX.moveTo(a.x, a.y); CTX.lineTo(b.x, b.y); CTX.stroke();
+    }
+  }
+  for (let z = z0; z <= z1; z += step) {
+    for (let x = x0; x < x1; x += step) {
+      const a = project([x, 0, z], cam), b = project([x + step, 0, z], cam);
+      if (!a || !b) continue;
+      const wave = 0.7 + 0.3 * (0.5 + 0.5 * Math.sin(x * 0.35 + z * 0.25 - S.t * 1.4));
+      const d = clamp((1 - (a.z + b.z) / 2 / 20) * wave, 0.03, 0.7);
+      CTX.strokeStyle = hexA(col, d * 0.55);
+      CTX.beginPath(); CTX.moveTo(a.x, a.y); CTX.lineTo(b.x, b.y); CTX.stroke();
+    }
+  }
+}
+
+function hexA(hex, a) {
+  const h = hex.replace("#", "");
+  const r = parseInt(h.substring(0, 2), 16), g = parseInt(h.substring(2, 4), 16), b = parseInt(h.substring(4, 6), 16);
+  return "rgba(" + r + "," + g + "," + b + "," + clamp(a, 0, 1).toFixed(3) + ")";
+}
+
+function drawPanels(cam, layer) {
+  const items = (layer.items || []).slice().sort((a, b) => {
+    const qa = project(a.pos, cam), qb = project(b.pos, cam);
+    return (qb ? qb.z : 0) - (qa ? qa.z : 0);  // 远→近
+  });
+  for (const it of items) {
+    const q = project(it.pos, cam);
+    if (!q) continue;
+    const w = it.w * q.scale, h = it.h * q.scale;
+    if (w < 4 || h < 4) continue;
+    const floatY = Math.sin(S.t * 1.15 + it.pos[0] * 2.0 + it.pos[2]) * q.scale * 0.0018;
+    const x = q.x - w / 2, y = q.y - h / 2 + floatY;
+    const alpha = clamp(1 - q.z / 26, 0.25, 0.95);
+    CTX.save();
+    CTX.globalAlpha = alpha;
+    // 面板
+    CTX.fillStyle = "rgba(10,14,18,0.82)";
+    CTX.strokeStyle = hexA(it.accent || "#E0813C", 0.55);
+    CTX.lineWidth = Math.max(1, q.scale * 0.0022);
+    roundRect(x, y, w, h, Math.min(w, h) * 0.05);
+    CTX.fill(); CTX.stroke();
+    // 顶部强调线
+    CTX.strokeStyle = hexA(it.accent || "#E0813C", 0.9);
+    CTX.beginPath(); CTX.moveTo(x + w * 0.06, y + h * 0.16); CTX.lineTo(x + w * 0.06 + w * 0.18, y + h * 0.16); CTX.stroke();
+    // 文本
+    const kick = clamp(w * 0.055, 7, 22);
+    const ttl = clamp(w * 0.14, 12, 54);
+    const body = clamp(w * 0.062, 8, 24);
+    CTX.fillStyle = hexA(it.accent || "#E0813C", 0.95);
+    CTX.font = "600 " + kick + "px ui-monospace, Consolas, monospace";
+    CTX.fillText((it.kicker || "").toUpperCase(), x + w * 0.06, y + h * 0.12 + kick * 0.2);
+    CTX.fillStyle = "#EDE6D8";
+    CTX.font = "600 " + ttl + "px 'Segoe UI', system-ui, sans-serif";
+    CTX.fillText(it.title || "", x + w * 0.06, y + h * 0.52);
+    CTX.fillStyle = "rgba(214,205,188,0.72)";
+    CTX.font = "400 " + body + "px 'Segoe UI', system-ui, sans-serif";
+    (it.lines || []).forEach((ln, i) => {
+      CTX.fillText(ln, x + w * 0.06, y + h * 0.72 + i * body * 1.35);
+    });
+    CTX.restore();
+  }
+}
+
+function drawRing(cam, layer) {
+  const c = layer.center || [0, 2, 0.5];
+  const R = layer.radius || 1;
+  const col = layer.color || "#E0813C";
+  const N = 72;
+  const pts = [];
+  for (let i = 0; i < N; i++) {
+    const a = i / N * Math.PI * 2;
+    pts.push(project([c[0] + Math.cos(a) * R, c[1], c[2] + Math.sin(a) * R], cam));
+  }
+  CTX.lineWidth = 1.4;
+  for (let i = 0; i < N; i++) {
+    const a = pts[i], b = pts[(i + 1) % N];
+    if (!a || !b) continue;
+    CTX.strokeStyle = hexA(col, clamp(1 - a.z / 16, 0.15, 0.9));
+    CTX.beginPath(); CTX.moveTo(a.x, a.y); CTX.lineTo(b.x, b.y); CTX.stroke();
+  }
+  for (const p of pts) {
+    if (!p) continue;
+    CTX.fillStyle = hexA(col, 0.9);
+    CTX.beginPath(); CTX.arc(p.x, p.y, clamp(p.scale * 0.004, 1, 4), 0, Math.PI * 2); CTX.fill();
+  }
+  // 内环（斜置）
+  const inner = [];
+  for (let i = 0; i < 48; i++) {
+    const a = i / 48 * Math.PI * 2;
+    inner.push(project([c[0] + Math.cos(a) * R * 0.55 * Math.cos(0.6), c[1] + Math.sin(0.6) * Math.sin(a) * R * 0.55, c[2] + Math.cos(a) * R * 0.55 * Math.sin(0.6)], cam));
+  }
+  for (let i = 0; i < 48; i++) {
+    const a = inner[i], b = inner[(i + 1) % 48];
+    if (!a || !b) continue;
+    CTX.strokeStyle = hexA("#57C7C9", 0.5);
+    CTX.beginPath(); CTX.moveTo(a.x, a.y); CTX.lineTo(b.x, b.y); CTX.stroke();
+  }
+}
+
+function roundRect(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  CTX.beginPath();
+  CTX.moveTo(x + r, y);
+  CTX.arcTo(x + w, y, x + w, y + h, r);
+  CTX.arcTo(x + w, y + h, x, y + h, r);
+  CTX.arcTo(x, y + h, x, y, r);
+  CTX.arcTo(x, y, x + w, y, r);
+  CTX.closePath();
+}
+
+function drawHUD(cam, camState, t) {
+  const shot = camState.shot;
+  const W = S.W, H = S.H;
+  CTX.save();
+  // 顶部压暗，保证 HUD 可读
+  const scrim = CTX.createLinearGradient(0, 0, 0, 120);
+  scrim.addColorStop(0, "rgba(5,7,10,0.92)");
+  scrim.addColorStop(1, "rgba(5,7,10,0)");
+  CTX.fillStyle = scrim;
+  CTX.fillRect(0, 0, W, 120);
+  CTX.font = "500 13px ui-monospace, Consolas, monospace";
+  CTX.fillStyle = "rgba(230,220,203,0.78)";
+  CTX.fillText("STUDIO · " + (S.ep.title || "UNTITLED"), 28, 36);
+  CTX.fillStyle = "rgba(224,129,60,0.95)";
+  CTX.fillText(("SHOT " + (shot.id || "") + " · " + (shot.name || "")).toUpperCase(), 28, 58);
+  CTX.fillStyle = "rgba(160,175,180,0.8)";
+  const pos = camState.pos;
+  const yaw = Math.atan2(pos[0] - camState.target[0], pos[2] - camState.target[2]) * 180 / Math.PI;
+  CTX.fillText("t=" + t.toFixed(2) + "s  f=" + Math.round(t * (S.ep.canvas.fps || 30)) +
+               "  yaw=" + yaw.toFixed(0) + "°  fov=" + camState.fov.toFixed(0) +
+               "  pos=(" + pos[0].toFixed(1) + "," + pos[1].toFixed(1) + "," + pos[2].toFixed(1) + ")", 28, 78);
+  // 顶部细线
+  CTX.strokeStyle = "rgba(224,129,60,0.35)";
+  CTX.beginPath(); CTX.moveTo(28, 92); CTX.lineTo(W - 28, 92); CTX.stroke();
+  // 进度条 + 呼吸点：保证静态机位也有持续微动（"台面微动"语法）
+  const prog = clamp(t / Math.max(0.001, S.ep.duration || 6), 0, 1);
+  CTX.fillStyle = "rgba(224,129,60,0.20)";
+  CTX.fillRect(28, 96, W - 56, 2);
+  CTX.fillStyle = "rgba(224,129,60,0.85)";
+  CTX.fillRect(28, 96, (W - 56) * prog, 2);
+  const pulse = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 3.1));
+  CTX.fillStyle = "rgba(224,90,60," + pulse.toFixed(2) + ")";
+  CTX.beginPath(); CTX.arc(W - 40, 40, 4, 0, Math.PI * 2); CTX.fill();
+  // 底部字幕（无通栏色带；只用轻描边保证可读——避开"AI 默认字幕条"）
+  CTX.fillStyle = "rgba(237,230,216,0.92)";
+  CTX.font = "400 20px 'Segoe UI', system-ui, sans-serif";
+  CTX.textAlign = "center";
+  CTX.shadowColor = "rgba(0,0,0,0.85)";
+  CTX.shadowBlur = 8;
+  CTX.fillText("camera grammar test  ·  static → push-in → orbit", W / 2, H - 56);
+  CTX.shadowBlur = 0;
+  CTX.textAlign = "left";
+  CTX.font = "400 12px ui-monospace, Consolas, monospace";
+  CTX.fillStyle = "rgba(150,160,168,0.7)";
+  CTX.textAlign = "right";
+  CTX.fillText(S.W + "×" + S.H + " · " + (S.ep.canvas.fps || 30) + "fps · renderer v0.1", W - 28, H - 56);
+  CTX.textAlign = "left";
+  // 边框
+  CTX.strokeStyle = "rgba(120,140,145,0.18)";
+  CTX.strokeRect(14, 14, W - 28, H - 28);
+  CTX.restore();
+}
+
+function drawPost() {
+  const W = S.W, H = S.H, t = S.t;
+  // 扫描线
+  CTX.fillStyle = "rgba(0,0,0,0.035)";
+  for (let y = 0; y < H; y += 3) CTX.fillRect(0, y, W, 1);
+  // 暗角
+  const vg = CTX.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.95);
+  vg.addColorStop(0, "rgba(0,0,0,0)");
+  vg.addColorStop(1, "rgba(0,0,0,0.55)");
+  CTX.fillStyle = vg;
+  CTX.fillRect(0, 0, W, H);
+  // 颗粒（按帧种子，确定性）
+  const rnd = mulberry32(Math.floor(t * 1000) + 17);
+  CTX.fillStyle = "rgba(255,255,255,0.05)";
+  for (let i = 0; i < 900; i++) {
+    CTX.fillRect(rnd() * W, rnd() * H, 1, 1);
+  }
+}
+
+/* ---------- 渲染入口 ---------- */
+function renderAt(t) {
+  S.t = t;
+  const camState = cameraAt(t);
+  const cam = makeCam(camState);
+  bg();
+  // 远→近排序：grid 先，stars 次，panels/ring 后
+  const layers = S.ep.layers || [];
+  for (const layer of layers) {
+    if (layer.type === "grid3d") drawGrid(cam, layer);
+    else if (layer.type === "stars3d") drawStars(cam, layer);
+  }
+  for (const layer of layers) {
+    if (layer.type === "panels3d") drawPanels(cam, layer);
+    else if (layer.type === "ring3d") drawRing(cam, layer);
+  }
+  for (const layer of layers) {
+    if (layer.type === "hud") drawHUD(cam, camState, t);
+    else if (layer.type === "post") drawPost();
+  }
+  return true;
+}
+
+function loadEpisode(ep) {
+  S.ep = ep || DEFAULT_EP;
+  S.cached = {};
+  const cv = S.ep.canvas || { w: 1280, h: 720, fps: 30 };
+  S.W = cv.w; S.H = cv.h;
+  CV.width = S.W; CV.height = S.H;
+  CV.style.width = S.W + "px"; CV.style.height = S.H + "px";
+  window.__ready = true;
+  renderAt(0);
+  return true;
+}
+
+/* ---------- 启动 ---------- */
+window.loadEpisode = loadEpisode;
+window.renderAt = renderAt;
+window.__film = { seek: renderAt };
+window.__getErrors = () => window.__errors.slice();
+
+if (window.__EP__) { loadEpisode(window.__EP__); }
+else { loadEpisode(DEFAULT_EP); }
+</script>
+</body>
+</html>

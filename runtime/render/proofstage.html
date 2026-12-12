@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh">
+<head><meta charset="utf-8"><title>proof stage lookdev</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body>
+<canvas id="cv"></canvas>
+<script>
+"use strict";
+/* 证明段视觉 lookdev：?v=grid | envelope */
+const CV=document.getElementById("cv"),CX=CV.getContext("2d");
+const W=1280,H=720;CV.width=W;CV.height=H;
+let T=0;
+const V=(new URLSearchParams(location.search).get("v")||"grid").toLowerCase();
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function rng(seed){let a=seed>>>0;return function(){a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=(t+Math.imul(t^t>>>7,61|t))^t;return((t^t>>>14)>>>0)/4294967296;};}
+function grain(a,n,seed){const r=rng(seed);CX.fillStyle="rgba(255,255,255,"+a+")";for(let i=0;i<n;i++)CX.fillRect(r()*W,r()*H,1,1);}
+/* 背景 */
+function bg(){
+  const g=CX.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#060504");g.addColorStop(.55,"#0d0a06");g.addColorStop(1,"#171009");
+  CX.fillStyle=g;CX.fillRect(0,0,W,H);
+  for(let i=0;i<40;i++){const y=i*18+4,r=rng(700+i);CX.strokeStyle="rgba(80,58,38,"+(0.02+r()*0.04)+")";CX.lineWidth=1+r()*2;CX.beginPath();for(let x=0;x<=W;x+=52)CX.lineTo(x,y+Math.sin(x*0.01+i)*2);CX.stroke();}
+  const lg=CX.createRadialGradient(300,140,20,300,140,700);
+  lg.addColorStop(0,"rgba(255,212,160,0.10)");lg.addColorStop(1,"rgba(255,180,100,0)");
+  CX.fillStyle=lg;CX.fillRect(0,0,W,H);
+}
+/* 左侧纸 */
+function paper(){
+  CX.save();CX.translate(56,96);CX.rotate(-0.008);
+  CX.shadowColor="rgba(0,0,0,0.7)";CX.shadowBlur=30;CX.shadowOffsetY=12;
+  CX.fillStyle="#dbcfb4";CX.fillRect(0,0,500,520);
+  CX.shadowBlur=0;CX.shadowOffsetY=0;
+  const fr=rng(21);
+  for(let i=0;i<160;i++){CX.strokeStyle="rgba(110,90,60,"+(0.02+fr()*0.04)+")";CX.lineWidth=.7;const x=fr()*500,y=fr()*520;CX.beginPath();CX.moveTo(x,y);CX.lineTo(x+4+fr()*18,y+(fr()-.5)*2);CX.stroke();}
+  CX.fillStyle="rgba(30,24,15,0.95)";CX.font="600 26px 'Cambria','Noto Serif SC',serif";
+  CX.fillText("证明 · 优级数构造",32,58);
+  CX.strokeStyle="rgba(90,70,45,0.35)";CX.beginPath();CX.moveTo(32,74);CX.lineTo(468,74);CX.stroke();
+  const lines=[
+    "形式解：u = Σ a_{k,α} (t−t0)^k (x−x0)^α",
+    "代入方程，逐项比较系数，得递推",
+    "a_{k+1,α} = Φ({a_{j,β} : j ≤ k})",
+    "构造优级数：A_{k,α} = M r^{-k-|α|}",
+    "归纳可得 |a_{k,α}| ≤ A_{k,α}",
+    "Σ A_{k,α} < ∞ ⇒ u 收敛，解唯一"
+  ];
+  CX.font="400 19px 'Cambria','Noto Serif SC',serif";
+  lines.forEach((t,i)=>{CX.fillStyle="rgba(33,26,17,0.9)";CX.fillText(t,32,120+i*52);});
+  CX.restore();
+}
+/* 右侧几何舞台 */
+const GX=640,GY=120,GW=580,GH=430;
+function stage(){
+  CX.fillStyle="rgba(8,12,14,0.92)";CX.fillRect(GX,GY,GW,GH);
+  CX.strokeStyle="rgba(160,180,180,0.22)";CX.lineWidth=1.3;CX.strokeRect(GX,GY,GW,GH);
+  CX.strokeStyle="rgba(224,170,90,0.30)";CX.strokeRect(GX+8,GY+8,GW-16,GH-16);
+  CX.fillStyle="rgba(224,170,90,0.85)";CX.font="600 13px Consolas,monospace";
+  CX.fillText("PROOF  ·  MAJORANT  CONSTRUCTION",GX+24,GY+36);
+  // 系数网格：层 n = k+|α|
+  const cx0=GX+80, cy0=GY+GH-70, dx=38, dy=30;
+  const lit=(n)=> n<= (V==="envelope"?11:6) ;
+  for(let k=0;k<8;k++)for(let m=0;m<5;m++){
+    const n=k+m; if(n>11) continue;
+    const x=cx0+m*dx+k*10, y=cy0-n*dy*0.72-k*2;
+    const on=lit(n);
+    CX.beginPath();CX.arc(x,y,on?3.2:2,0,Math.PI*2);
+    CX.fillStyle=on?"rgba(127,199,201,0.92)":"rgba(120,140,140,0.35)";CX.fill();
+  }
+  // 递推箭头（同层→下层）
+  CX.strokeStyle="rgba(224,170,90,0.45)";CX.lineWidth=1;
+  const arrows=V==="envelope"?26:12;
+  for(let i=0;i<arrows;i++){
+    const k=i%6,m=Math.floor(i/6)%4;
+    const x1=cx0+m*dx+k*10, y1=cy0-(k+m)*dy*0.72-k*2;
+    const x2=cx0+(m+1)*dx+(k+1)*10, y2=cy0-(k+m+1)*dy*0.72-(k+1)*2;
+    CX.beginPath();CX.moveTo(x1+3,y1-2);CX.lineTo(x2-3,y2+2);CX.stroke();
+  }
+  // 优级数包络
+  if(V==="envelope"){
+    CX.strokeStyle="rgba(150,64,38,0.95)";CX.lineWidth=2;
+    CX.beginPath();
+    for(let i=0;i<=80;i++){const x=GX+40+i*(GW-80)/80,y=GY+GH-120-200*Math.exp(-0.055*i);i?CX.lineTo(x,y):CX.moveTo(x,y);}
+    CX.stroke();
+    CX.fillStyle="rgba(150,64,38,0.10)";CX.beginPath();
+    CX.moveTo(GX+40,GY+GH-120);
+    for(let i=0;i<=80;i++)CX.lineTo(GX+40+i*(GW-80)/80,GY+GH-120-200*Math.exp(-0.055*i));
+    CX.lineTo(GX+GW-40,GY+GH-120);CX.closePath();CX.fill();
+    // 收敛圆盘
+    CX.strokeStyle="rgba(70,124,128,0.9)";CX.lineWidth=1.6;CX.setLineDash([4,4]);
+    CX.beginPath();CX.arc(GX+220,GY+300,96,0,Math.PI*2);CX.stroke();CX.setLineDash([]);
+    CX.fillStyle="rgba(96,158,162,0.10)";CX.beginPath();CX.arc(GX+220,GY+300,96,0,Math.PI*2);CX.fill();
+    CX.fillStyle="rgba(232,220,196,0.9)";CX.font="600 22px 'Cambria','Noto Serif SC',serif";
+    CX.fillText("|a_{k,α}| ≤ A_{k,α}",GX+330,GY+250); 
+    CX.fillStyle="rgba(224,170,90,0.8)";CX.font="12px Consolas,monospace";CX.fillText("Σ A_{k,α} < ∞",GX+330,GY+280);
+  } else {
+    CX.fillStyle="rgba(232,220,196,0.9)";CX.font="600 20px 'Cambria','Noto Serif SC',serif";
+    CX.fillText("系数递推：逐层可解",GX+300,GY+250);
+    CX.fillStyle="rgba(224,170,90,0.7)";CX.font="12px Consolas,monospace";CX.fillText("NORMAL FORM  ⇒  RECURSION",GX+300,GY+280);
+  }
+}
+function renderAt(t){T=t;CX.setTransform(1,0,0,1,0,0);CX.clearRect(0,0,W,H);bg();paper();stage();
+  grain(0.04,900,Math.floor(t*30)+3);
+  const vg=CX.createRadialGradient(W/2,H/2,H*0.35,W/2,H/2,H*0.95);vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,0.55)");
+  CX.fillStyle=vg;CX.fillRect(0,0,W,H);return true;}
+window.renderAt=renderAt;window.loadEpisode=()=>true;window.__film={seek:renderAt};window.__ready=true;
+renderAt(0);
+</script>
+</body>
+</html>

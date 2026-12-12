@@ -1,0 +1,97 @@
+{
+  "id": "camera-test-01",
+  "title": "Studio Camera Test 01",
+  "format": "explainer",
+  "canvas": { "w": 1280, "h": 720, "fps": 30 },
+  "duration": 6.0,
+  "renderer": "runtime/render/index.html",
+  "shots": [
+    {
+      "id": "s01",
+      "t0": 0.0,
+      "t1": 2.0,
+      "name": "establish",
+      "size": "LS",
+      "camera": {
+        "move": "static",
+        "pos": [-2.6, 1.75, 6.4],
+        "target": [0, 1.75, 0.5],
+        "fov": 42,
+        "shake": 0.05,
+        "seed": 3
+      },
+      "transition": { "type": "cut", "dur": 0 },
+      "notes": "建立：看全三块背景板与前景环；机位略偏左，为下一镜的推留方向"
+    },
+    {
+      "id": "s02",
+      "t0": 2.0,
+      "t1": 4.0,
+      "name": "push-in",
+      "size": "MS",
+      "camera": {
+        "move": "push-in",
+        "from": [-1.0, 1.75, 6.2],
+        "to": [0, 1.8, 3.2],
+        "target": [0, 1.75, 0.5],
+        "fov": 42,
+        "ease": "expoOut",
+        "shake": 0.03,
+        "seed": 5
+      },
+      "transition": { "type": "cut", "dur": 0 },
+      "notes": "推：物理靠近前景环；背景板向外滑出，产生视差"
+    },
+    {
+      "id": "s03",
+      "t0": 4.0,
+      "t1": 6.0,
+      "name": "orbit",
+      "size": "MS",
+      "camera": {
+        "move": "orbit",
+        "target": [0, 1.75, 0.5],
+        "radius": 4.6,
+        "height": 1.95,
+        "yaw_from": -26,
+        "yaw_to": 24,
+        "fov": 40,
+        "ease": "inOutCubic",
+        "shake": 0.04,
+        "seed": 7
+      },
+      "transition": { "type": "cut", "dur": 0 },
+      "notes": "环绕：绕中心物体 ±25°；前景环与背景星点/板应反向位移（视差）"
+    }
+  ],
+  "layers": [
+    { "type": "stars3d", "count": 280, "seed": 11 },
+    { "type": "grid3d", "color": "#1d3b3f", "seed": 2 },
+    {
+      "type": "panels3d",
+      "items": [
+        { "pos": [-3.0, 2.35, -1.2], "w": 1.9, "h": 1.05, "kicker": "A", "title": "static", "lines": ["establish", "no movement"], "accent": "#E0813C" },
+        { "pos": [0, 2.55, -0.9], "w": 2.2, "h": 1.2, "kicker": "B", "title": "push-in", "lines": ["dolly toward subject", "parallax: visible"], "accent": "#57C7C9" },
+        { "pos": [3.0, 2.35, -1.2], "w": 1.9, "h": 1.05, "kicker": "C", "title": "orbit", "lines": ["yaw -26° → +24°", "fore/back reverse"], "accent": "#B36BE0" }
+      ]
+    },
+    { "type": "ring3d", "center": [0, 1.55, 0.5], "radius": 1.0, "color": "#E0813C" },
+    { "type": "hud" },
+    { "type": "post" }
+  ],
+  "look": {
+    "palette": "instrument-dark",
+    "type": "serif-cn-en",
+    "hud": "mono-hud",
+    "surface": ["scanline-fine", "vignette-soft"],
+    "camera": ["dolly-steady", "orbit-parallax"],
+    "note": "本片只用于验证运镜语法，不是样片；look 逐项取用，未组合成风格包"
+  },
+  "out": {
+    "dir": "demo/out/camera-test",
+    "frames": "frames",
+    "mp4": "camera-test-01.mp4",
+    "qc": "qc.json"
+  },
+  "notes": "三镜 = 三条最小运镜语法：static / push-in / orbit。跑通即说明运镜层可用；后续 tracking/handheld/角色层逐项加。"
+}

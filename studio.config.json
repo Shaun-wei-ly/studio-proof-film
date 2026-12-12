@@ -1,0 +1,44 @@
+{
+  "$comment": "studio 机器画像与路径配置。所有路径在 `python runtime/studio.py config` 时会校验；换机器只改这里。",
+  "version": "0.1.0",
+  "machine": {
+    "name": "bx-desktop",
+    "cpu": "i5-1135G7 (4C/8T)",
+    "ram_gb": 15.8,
+    "gpu": "Iris Xe",
+    "notes": "软件渲染为主，渲染成本约 0.4–0.6 s/帧（1280×720，单实例）"
+  },
+  "paths": {
+    "python": "C:\\Program Files\\Python39\\python.exe",
+    "ffmpeg": "C:\\Users\\bx\\AppData\\Roaming\\Seewo\\EasiNote5\\Dependencies\\FFmpeg\\FFmpeg_2\\ffmpeg.exe",
+    "edge": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    "git": "C:\\Program Files\\Git\\cmd\\git.exe"
+  },
+  "render": {
+    "width": 1280,
+    "height": 720,
+    "fps": 30,
+    "jpeg_quality": 92,
+    "ms_per_frame_est": 220,
+    "workers_default": 1,
+    "ports": [9600, 9601, 9602, 9603],
+    "edge_args": [
+      "--headless=new",
+      "--disable-gpu",
+      "--no-sandbox",
+      "--hide-scrollbars",
+      "--no-first-run",
+      "--disable-extensions",
+      "--disable-background-networking",
+      "--mute-audio"
+    ]
+  },
+  "encode": {
+    "preset": "medium",
+    "crf": 20,
+    "pix_fmt": "yuv420p",
+    "audio_bitrate": "192k"
+  },
+  "paths_note": "capture/measure/studio 都从本文件读路径，不再写死。"
+}
+

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh">
+<head><meta charset="utf-8"><title>proof-film · 几何语义化 demo</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body>
+<canvas id="cv"></canvas>
+<script>
+"use strict";
+/* 几何语义化演示（60s）：每一个几何元素都对应一个明确的数学对象，并带图例与标注 */
+const CV=document.getElementById("cv"),CX=CV.getContext("2d");
+const W=1280,H=720;CV.width=W;CV.height=H;
+let C=null,T=0;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+const easeOut=t=>1-Math.pow(1-clamp(t,0,1),3);
+function rng(seed){let a=seed>>>0;return function(){a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=(t+Math.imul(t^t>>>7,61|t))^t;return((t^t>>>14)>>>0)/4294967296;};}
+const V=(x,y,z)=>({x,y,z});
+const sub=(a,b)=>V(a.x-b.x,a.y-b.y,a.z-b.z), add=(a,b)=>V(a.x+b.x,a.y+b.y,a.z+b.z), mul=(a,s)=>V(a.x*s,a.y*s,a.z*s);
+const dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z, cross=(a,b)=>V(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);
+const len=a=>Math.hypot(a.x,a.y,a.z), norm=a=>{const l=len(a)||1;return V(a.x/l,a.y/l,a.z/l);};
+function camFor(shot,t){
+  const ks=shot.cam;let i=0;while(i<ks.length-1&&t>ks[i+1].t)i++;
+  const a=ks[i],b=ks[Math.min(i+1,ks.length-1)];
+  const p=b.t===a.t?0:smooth((t-a.t)/(b.t-a.t));
+  return {eye:add(mul(V(a.eye[0],a.eye[1],a.eye[2]),1-p),mul(V(b.eye[0],b.eye[1],b.eye[2]),p)),
+          target:add(mul(V(a.target[0],a.target[1],a.target[2]),1-p),mul(V(b.target[0],b.target[1],b.target[2]),p)),
+          fov:lerp(a.fov,b.fov,p)};
+}
+function basis(c){const f=norm(sub(c.target,c.eye)),right=norm(cross(f,V(0,1,0))),up=cross(right,f);return {f,right,up,focal:(H/2)/Math.tan(c.fov*Math.PI/360)};}
+function project(p,c,b){const d=sub(p,c.eye),xv=dot(d,b.right),yv=dot(d,b.up),zv=dot(d,b.f);if(zv<0.3)return null;return {x:W/2+xv*b.focal/zv,y:H/2-yv*b.focal/zv,z:zv,s:b.focal/zv};}
+/* 数学文字 */
+function drawMathText(text,x,y,size,font,color,alpha,align){
+  CX.save();CX.globalAlpha=alpha;CX.fillStyle=color;CX.textAlign=align||"left";CX.shadowColor="rgba(255,190,120,0.20)";CX.shadowBlur=12;
+  let cx=x;
+  const parts=text.split(/(\^\{[^}]*\}|_\{[^}]*\})/);
+  for(const part of parts){
+    if(!part)continue;
+    let up=false,low=false,t=part;
+    if(part.startsWith("^{")){up=true;t=part.slice(2,-1);}
+    else if(part.startsWith("_{")){low=true;t=part.slice(2,-1);}
+    const fs=up||low?Math.max(11,Math.round(size*0.62)):size;
+    CX.font=font.replace("%d",String(fs));
+    const yy=up?y-size*0.40:(low?y+size*0.25:y);
+    CX.fillText(t,cx,yy);cx+=CX.measureText(t).width;
+  }
+  CX.restore();
+}
+const STY={
+  title:{size:48,font:"600 %dpx 'Cambria','Noto Serif SC',serif",color:"rgba(243,235,214,0.97)"},
+  body:{size:27,font:"400 %dpx 'Cambria','Noto Serif SC',serif",color:"rgba(228,220,202,0.96)"},
+  formula:{size:28,font:"italic %dpx 'Cambria Math','Times New Roman',serif",color:"rgba(240,228,198,0.97)"},
+  sub:{size:20,font:"400 %dpx 'Cambria','Noto Serif SC',serif",color:"rgba(150,175,178,0.92)"}
+};
+function drawLines(shot,t){
+  let y=H*0.30;
+  for(const ln of (shot.lines||[])){
+    const a=clamp((t-ln.t0)/0.6,0,1)*clamp((ln.t0+ln.dur-t)/0.6,0,1);
+    if(a<=0.01)continue;
+    const st=STY[ln.style]||STY.body;let size=st.size;
+    CX.font=st.font.replace("%d",String(size));
+    while(CX.measureText(ln.text).width>W*0.56&&size>15){size-=2;CX.font=st.font.replace("%d",String(size));}
+    drawMathText(ln.text,W*0.07,y,size,st.font,st.color,a);
+    y+=(ln.style==="title")?64:42;
+  }
+}
+/* 图例 */
+const LEGEND={
+  coeff:[["#7fc7c9","柱 = 系数 a_{k,m}（一根柱 = 一个系数）"],["#7fc7c9","柱高 ∝ 系数值"]],
+  majorant:[["#7fc7c9","青柱 = 实际系数 a_{k,m}"],["#e0a23c","橙盖 = 优级数 A_{k,m}"],["#e0a23c","高度比较 ⇒ |a_{k,m}| ≤ A_{k,m}"]],
+  complex:[["#7fc7c9","点/箭头 = 项 a_{k,m} z^{k+m}"],["#8fd0b0","虚线圆 = 收敛圆 |z| = r"]],
+  domain:[["#e0a23c","方框 = 收敛域 |t−t0|<r, |x−x0|<r"],["#8fd0b0","中心 = 初始点 (t0,x0)"]]
+};
+function drawLegend(scene,t){
+  const items=LEGEND[scene]||[];
+  const x=48,y=H-150;
+  CX.save();
+  CX.fillStyle="rgba(8,12,14,0.55)";CX.fillRect(x-14,y-24,560,items.length*30+26);
+  CX.strokeStyle="rgba(160,180,180,0.25)";CX.strokeRect(x-14,y-24,560,items.length*30+26);
+  CX.fillStyle="rgba(224,170,90,0.8)";CX.font="11px Consolas,monospace";CX.fillText("图 例",x,y-4);
+  items.forEach((it,i)=>{
+    CX.fillStyle=it[0];CX.beginPath();CX.arc(x+6,y+18+i*30,4,0,Math.PI*2);CX.fill();
+    drawMathText(it[1],x+20,y+23+i*30,15,"400 %dpx 'Cambria','Noto Serif SC',serif","rgba(218,210,194,0.92)",1);
+  });
+  CX.restore();
+}
+/* ---------- 场景 1/2：系数柱 + 优级数顶盖 ---------- */
+const AVAL=[]; // a_{k,m}=1/(k!m!)
+const AUP=[];  // A_{k,m}=4*2^{-(k+m)}
+for(let k=0;k<=3;k++){AVAL.push([]);AUP.push([]);for(let m=0;m<=3;m++){AVAL[k].push(1/([1,1,2,6][k]*[1,1,2,6][m]));AUP[k].push(4*Math.pow(2,-(k+m)));}}
+function fracStr(v){const f=[[1,"1"],[0.5,"1/2"],[0.25,"1/4"],[1/6,"1/6"],[1/3,"1/3"],[0.125,"1/8"],[1/12,"1/12"],[1/24,"1/24"]];for(const p of f)if(Math.abs(v-p[0])<1e-5)return p[1];return v.toFixed(2);}
+function bar3D(x0,y0,h,w,col,alpha){
+  // 用 4 条竖线 + 顶面方框表示柱
+  const c=[[-w,-w],[w,-w],[w,w],[-w,w]];
+  for(const q of c){const p1=project(V(x0+q[0],y0+q[1],0),camRef.cam,camRef.b),p2=project(V(x0+q[0],y0+q[1],h),camRef.cam,camRef.b);
+    if(p1&&p2){CX.strokeStyle=col;CX.globalAlpha=alpha;CX.lineWidth=1.2;CX.beginPath();CX.moveTo(p1.x,p1.y);CX.lineTo(p2.x,p2.y);CX.stroke();}}
+  // 顶面
+  CX.beginPath();let st=false;
+  for(const q of c){const p=project(V(x0+q[0],y0+q[1],h),camRef.cam,camRef.b);if(!p){st=false;continue;}if(!st){CX.moveTo(p.x,p.y);st=true;}else CX.lineTo(p.x,p.y);}
+  CX.closePath();CX.globalAlpha=alpha*0.85;CX.fillStyle=col;CX.fill();CX.globalAlpha=alpha;CX.strokeStyle=col;CX.stroke();
+}
+function drawAxes(cam,b,labelK,labelM){
+  const o=project(V(0,0,0),cam,b),xm=project(V(4.1,0,0),cam,b),yk=project(V(0,3.9,0),cam,b);
+  if(o&&xm&&yk){
+    CX.strokeStyle="rgba(200,210,210,0.55)";CX.lineWidth=1.2;
+    CX.beginPath();CX.moveTo(o.x,o.y);CX.lineTo(xm.x,xm.y);CX.stroke();
+    CX.beginPath();CX.moveTo(o.x,o.y);CX.lineTo(yk.x,yk.y);CX.stroke();
+    drawMathText(labelM,xm.x-6,xm.y+26,18,"italic %dpx 'Cambria Math',serif","rgba(224,170,90,0.9)",1);
+    drawMathText(labelK,yk.x-26,yk.y+8,18,"italic %dpx 'Cambria Math',serif","rgba(224,170,90,0.9)",1);
+  }
+}
+function coeffScene(t,majorant){
+  const shot=CUR;const cam=camFor(shot,t),b=basis(cam);camRef={cam,b};
+  drawAxes(cam,b,"k","m");
+  const cell=1.25, hScale=2.2;
+  let best=null;
+  for(let k=0;k<=3;k++)for(let m=0;m<=3;m++){
+    const x=m*cell, y=k*cell, h=AVAL[k][m]*hScale;
+    bar3D(x,y,h,0.18,"rgba(127,199,201,0.85)",0.95);
+    // 数值标注（只标部分）
+    if((k+m)<=2||(k===2&&m===1)){
+      const p=project(V(x,y,h+0.16),cam,b);
+      if(p)drawMathText(fracStr(AVAL[k][m]),p.x-12,p.y-4,13,"%dpx 'Consolas',monospace","rgba(200,225,225,0.9)",0.92);
+    }
+    if(majorant){
+      const H=AUP[k][m]*hScale;
+      // 顶盖线框
+      const c=[[-0.18,-0.18],[0.18,-0.18],[0.18,0.18],[-0.18,0.18]];
+      CX.strokeStyle="rgba(224,162,60,0.9)";CX.lineWidth=1.2;
+      for(let i=0;i<4;i++){const q=c[i],q2=c[(i+1)%4];const p1=project(V(x+q[0],y+q[1],H),cam,b),p2=project(V(x+q2[0],y+q2[1],H),cam,b);if(p1&&p2){CX.beginPath();CX.moveTo(p1.x,p1.y);CX.lineTo(p2.x,p2.y);CX.stroke();}}
+      // 垂直虚线：a 顶 → A 顶（不等式）
+      const pa=project(V(x,y,h),cam,b),pA=project(V(x,y,H),cam,b);
+      if(pa&&pA){CX.strokeStyle="rgba(224,162,60,0.5)";CX.setLineDash([2,3]);CX.beginPath();CX.moveTo(pa.x,pa.y);CX.lineTo(pA.x,pA.y);CX.stroke();CX.setLineDash([]);}
+      if(k===2&&m===1){const p=project(V(x,y,H+0.22),cam,b);if(p)drawMathText("A_{2,1}=0.5",p.x-16,p.y-2,13,"%dpx 'Consolas',monospace","rgba(240,200,140,0.95)",1);}
+      if(k===1&&m===1){const p=project(V(x,y,h+0.14),cam,b);if(p)drawMathText("a_{1,1}=1",p.x-24,p.y-18,13,"%dpx 'Consolas',monospace","rgba(200,235,235,0.95)",1);}
+    }
+  }
+}
+/* ---------- 场景 3：复平面 ---------- */
+function complexScene(t){
+  const shot=CUR;const cam=camFor(shot,t),b=basis(cam);camRef={cam,b};
+  // 网格
+  for(let i=-4;i<=4;i++){
+    const v1=project(V(i,0,0),cam,b),v2=project(V(i,4,0),cam,b);
+    const h1=project(V(-4,i*0.5+0,0),cam,b),h2=project(V(4,i*0.5,0),cam,b);
+    CX.strokeStyle="rgba(120,150,150,0.13)";CX.lineWidth=0.8;
+    if(v1&&v2){CX.beginPath();CX.moveTo(v1.x,v1.y);CX.lineTo(v2.x,v2.y);CX.stroke();}
+    if(h1&&h2){CX.beginPath();CX.moveTo(h1.x,h1.y);CX.lineTo(h2.x,h2.y);CX.stroke();}
+  }
+  // 轴
+  const o=project(V(0,0,0),cam,b),xr=project(V(4.3,0,0),cam,b),yu=project(V(0,4.2,0),cam,b);
+  if(o&&xr&&yu){CX.strokeStyle="rgba(210,215,210,0.5)";CX.lineWidth=1.2;CX.beginPath();CX.moveTo(o.x,o.y);CX.lineTo(xr.x,xr.y);CX.stroke();CX.beginPath();CX.moveTo(o.x,o.y);CX.lineTo(yu.x,yu.y);CX.stroke();
+    drawMathText("Re",xr.x-14,xr.y+24,16,"italic %dpx 'Cambria Math',serif","rgba(224,170,90,0.9)",1);
+    drawMathText("Im",yu.x-24,yu.y+10,16,"italic %dpx 'Cambria Math',serif","rgba(224,170,90,0.9)",1);}
+  // 收敛圆
+  CX.strokeStyle="rgba(143,208,176,0.85)";CX.lineWidth=1.5;CX.setLineDash([5,4]);
+  CX.beginPath();let st=false;
+  for(let i=0;i<=72;i++){const u=i/72*Math.PI*2;const p=project(V(Math.cos(u)*2.0,2.0+Math.sin(u)*2.0,0),cam,b);if(!p){st=false;continue;}if(!st){CX.moveTo(p.x,p.y);st=true;}else CX.lineTo(p.x,p.y);}
+  CX.stroke();CX.setLineDash([]);
+  const rp=project(V(2.0,2.0,0),cam,b);if(rp)drawMathText("|z| = r = 2",rp.x+8,rp.y-10,14,"%dpx 'Consolas',monospace","rgba(170,225,200,0.9)",1);
+  // 项：z^n / n! 的箭头（从原点出发）
+  const zr=0.55, th0=0.6;
+  for(let n=0;n<=14;n++){
+    const th=th0*n, re=Math.cos(th)*zr, im=Math.sin(th)*zr;
+    // w_n = z^n / n!  (z = zr e^{iθ})
+    const rn=Math.pow(zr,n)/[1,1,2,6,24,120,720,5040,40320,362880,3628800,39916800,479001600,6227020800,87178291200][n];
+    const wRe=rn*Math.cos(th*n), wIm=rn*Math.sin(th*n);
+    const scale=6.0;
+    const p0=project(V(0,2.0,0),cam,b),p1=project(V(wRe*scale,2.0+wIm*scale,0),cam,b);
+    if(p0&&p1){
+      CX.strokeStyle="rgba(127,199,201,"+(0.85-n*0.04).toFixed(3)+")";CX.lineWidth=1.3;
+      CX.beginPath();CX.moveTo(p0.x,p0.y);CX.lineTo(p1.x,p1.y);CX.stroke();
+      CX.fillStyle="rgba(127,199,201,0.9)";CX.beginPath();CX.arc(p1.x,p1.y,2.4,0,Math.PI*2);CX.fill();
+      if(n===1){drawMathText("z",p1.x+6,p1.y-6,15,"italic %dpx 'Cambria Math',serif","rgba(210,235,235,0.95)",1);}
+      if(n===2){drawMathText("z^{2}/2!",p1.x+6,p1.y-6,13,"italic %dpx 'Cambria Math',serif","rgba(210,235,235,0.95)",1);}
+    }
+  }
+}
+/* ---------- 场景 4：收敛域（t,x 平面） ---------- */
+function domainScene(t){
+  const shot=CUR;const cam=camFor(shot,t),b=basis(cam);camRef={cam,b};
+  // 网格
+  for(let i=-4;i<=4;i++){
+    const v1=project(V(i,0,0),cam,b),v2=project(V(i,4,0),cam,b);
+    const h1=project(V(-4,i*0.5,0),cam,b),h2=project(V(4,i*0.5,0),cam,b);
+    CX.strokeStyle="rgba(120,150,150,0.12)";CX.lineWidth=0.8;
+    if(v1&&v2){CX.beginPath();CX.moveTo(v1.x,v1.y);CX.lineTo(v2.x,v2.y);CX.stroke();}
+    if(h1&&h2){CX.beginPath();CX.moveTo(h1.x,h1.y);CX.lineTo(h2.x,h2.y);CX.stroke();}
+  }
+  // 轴
+  const o=project(V(-4.3,2.0,0),cam,b),xr=project(V(4.3,2.0,0),cam,b);
+  const cv=project(V(0,0,0),cam,b),cu=project(V(0,4.4,0),cam,b);
+  if(o&&xr){CX.strokeStyle="rgba(210,215,210,0.5)";CX.lineWidth=1.2;CX.beginPath();CX.moveTo(o.x,o.y);CX.lineTo(xr.x,xr.y);CX.stroke();
+    drawMathText("t",xr.x+8,xr.y+4,16,"italic %dpx 'Cambria Math',serif","rgba(224,170,90,0.9)",1);}
+  if(cv&&cu){CX.beginPath();CX.moveTo(cv.x,cv.y);CX.lineTo(cu.x,cu.y);CX.stroke();
+    drawMathText("x",cu.x-22,cu.y+12,16,"italic %dpx 'Cambria Math',serif","rgba(224,170,90,0.9)",1);}
+  // 收敛域方块：|t|<2, |x−2|<2（中心 (t0,x0)=(0,2)）
+  const cx=0,cy=2.0,r=2.0;
+  const sq=[[-r,-r],[r,-r],[r,r],[-r,r]];
+  CX.beginPath();let st=false;
+  for(const q of sq){const p=project(V(cx+q[0],cy+q[1],0),cam,b);if(!p){st=false;continue;}if(!st){CX.moveTo(p.x,p.y);st=true;}else CX.lineTo(p.x,p.y);}
+  CX.closePath();CX.fillStyle="rgba(224,162,60,0.10)";CX.fill();
+  CX.strokeStyle="rgba(224,162,60,0.85)";CX.lineWidth=1.6;CX.stroke();
+  // 中心点
+  const cp=project(V(cx,cy,0),cam,b);if(cp){CX.fillStyle="rgba(143,208,176,0.95)";CX.beginPath();CX.arc(cp.x,cp.y,3.4,0,Math.PI*2);CX.fill();
+    drawMathText("(t0, x0)",cp.x+8,cp.y-10,14,"%dpx 'Consolas',monospace","rgba(170,225,200,0.9)",1);}
+  // 半径标注
+  const l1=project(V(cx-r,cy,0),cam,b),l2=project(V(cx,cy,0),cam,b);
+  if(l1&&l2){CX.strokeStyle="rgba(232,220,196,0.6)";CX.lineWidth=1;CX.beginPath();CX.moveTo(l1.x,l1.y-10);CX.lineTo(l2.x,l2.y-10);CX.stroke();
+    drawMathText("r = 2",(l1.x+l2.x)/2-18,l1.y-18,13,"%dpx 'Consolas',monospace","rgba(240,230,210,0.9)",1);}
+}
+/* ---------- 主渲染 ---------- */
+let CUR=null,camRef={cam:null,b:null};
+function renderAt(t){
+  T=t;const shots=C.shots;let si=0;while(si<shots.length-1&&t>=shots[si].t1)si++;
+  const shot=shots[si];CUR=shot;
+  CX.setTransform(1,0,0,1,0,0);CX.clearRect(0,0,W,H);
+  const bg=CX.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,"#04070c");bg.addColorStop(.55,"#060a10");bg.addColorStop(1,"#04060a");
+  CX.fillStyle=bg;CX.fillRect(0,0,W,H);
+  // 微量运镜震动/切镜闪
+  const cuts=[15,30,45];let flash=0;
+  for(const ct of cuts){const dt=t-ct;if(dt>=0&&dt<0.14)flash=Math.max(flash,0.10*(1-dt/0.14));}
+  CX.save();
+  const sc=shot.scene;
+  if(sc==="coeff")coeffScene(t,false);
+  else if(sc==="majorant")coeffScene(t,true);
+  else if(sc==="complex")complexScene(t);
+  else if(sc==="domain")domainScene(t);
+  CX.restore();
+  drawLines(shot,t);
+  drawLegend(sc,t);
+  // 顶部场景说明
+  const cap={coeff:"系数表：柱 = a_{k,m}",majorant:"优级数对照：a 与 A",complex:"复平面：级数项与收敛圆",domain:"收敛域：t-x 平面"}[sc];
+  if(cap){CX.fillStyle="rgba(224,170,90,0.8)";CX.font="12px Consolas,monospace";CX.fillText("几何语义："+cap,W-W*0.20,H*0.10);}
+  if(flash>0.003){CX.fillStyle="rgba(255,245,225,"+flash.toFixed(3)+")";CX.fillRect(0,0,W,H);}
+  // 暗角/颗粒
+  const vg=CX.createRadialGradient(W/2,H/2,H*0.32,W/2,H/2,H);vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,0.58)");
+  CX.fillStyle=vg;CX.fillRect(0,0,W,H);
+  const r=rng(Math.floor(t*30)+7);CX.fillStyle="rgba(255,255,255,0.03)";for(let i=0;i<700;i++)CX.fillRect(r()*W,r()*H,1,1);
+  return true;
+}
+window.loadEpisode=function(json){C=json;window.__ready=true;renderAt(0);return true;};
+window.renderAt=renderAt;window.__film={seek:renderAt};window.__ready=true;
+</script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+{
+  "_comment": "library = 可逐项取用的基底素材与格式定义。注意：没有 style pack。looks 是【单项 token】（调色板/字体/表面/缓动…），随用随取、逐项替换；formats 是产线档位，不是题材锁。",
+  "formats": {
+    "lecture": {
+      "name": "讲习台 / Lecture Workbench",
+      "purpose": "单集只讲一个'教材跳过的一步'；板书推导链 + 模型台 + 双语字幕 + 章节 HUD。",
+      "canvas": { "w": 1920, "h": 1080, "fps": 30 },
+      "duration_target": [300, 600],
+      "layout_bands": ["board-left", "stage-right", "caption-bottom", "hud-top"],
+      "camera_defaults": { "move": "static", "fov": 42, "shake": 0.0, "why": "讲习以读为主，机位稳定；动态只给台面局部" },
+      "caption_rules": { "en_px": 39, "zh_px": 27, "lines": 2, "char_per_sec_max": 6.5 },
+      "qc_profile": {
+        "moving_ratio": [0.95, 1.0],
+        "longest_still_s": [0.0, 0.5],
+        "luma_mean": [12, 30],
+        "frame_diff_mean": [0.8, 4.0],
+        "note": "讲习体天然低 frame_diff；不追 1.5–3.0，改追'板书逐行变化 + 台面持续微动'"
+      }
+    },
+    "documentary": {
+      "name": "档案纪录片 / Archive Documentary",
+      "purpose": "档案影像 + 程序图形 + 六层字幕；章节换色相；音乐驱动。",
+      "canvas": { "w": 1920, "h": 1080, "fps": 30 },
+      "duration_target": [120, 480],
+      "layout_bands": ["frame-full", "caption-lower", "chapter-tag", "data-readout"],
+      "camera_defaults": { "move": "slow-push", "fov": 38, "shake": 0.05, "why": "档案感来自缓推 + 轻微手持；切点跟音乐" },
+      "caption_rules": { "lang": "single", "six_layers": true },
+      "qc_profile": { "moving_ratio": [0.85, 1.0], "luma_mean": [18, 38], "cuts_per_min": [10, 26] }
+    },
+    "explainer": {
+      "name": "动态图形 / Explainer",
+      "purpose": "30–120 秒概念讲解、数据图、产品原理；无人物；以运镜和图形运动为主。",
+      "canvas": { "w": 1280, "h": 720, "fps": 30 },
+      "duration_target": [20, 150],
+      "layout_bands": ["full-frame", "caption-bottom", "hud-minimal"],
+      "camera_defaults": { "move": "push-in / orbit", "fov": 40, "shake": 0.0, "why": "动态感来自镜头与图形的相对运动，而非堆特效" },
+      "caption_rules": { "lang": "single", "char_per_line_max": 28 },
+      "qc_profile": { "moving_ratio": [0.95, 1.0], "frame_diff_mean": [4.0, 14.0], "cuts_per_min": [6, 40] }
+    },
+    "narrative": {
+      "name": "角色叙事（未实现，占位）",
+      "purpose": "出现角色/道具，需要建模与骨骼动画；本档位只定义契约，运行时未实现。",
+      "canvas": { "w": 1920, "h": 1080, "fps": 30 },
+      "duration_target": [30, 300],
+      "layout_bands": ["stage-full", "caption-bottom", "ui-overlay"],
+      "camera_defaults": { "move": "tracking / handheld", "fov": 35, "shake": 0.1 },
+      "caption_rules": { "lang": "single" },
+      "qc_profile": { "moving_ratio": [0.9, 1.0], "silhouette_stability": [0.85, 1.0] },
+      "status": "contract-only"
+    }
+  },
+  "looks": {
+    "_comment": "单项 token。命名 <group>.<id>；values 尽量给可测量值，便于 qc 对照。不组合成'风格包'，用时逐项挑、逐项改。",
+    "palette.instrument-dark": {
+      "group": "palette",
+      "desc": "近黑底 + 暖白正文 + 金色单强调 + 青/紫/玫红/玉做语义色。仪器界面感。",
+      "values": { "bg": "#08090F", "ink": "#E6DCCB", "dim": "#8A8177", "accent": "#E0813C", "luma_target": [12, 18], "hue": 222, "sat_max": 0.5 },
+      "use_when": "讲习台、读数、推导",
+      "avoid_when": "需要明快情绪或儿童内容"
+    },
+    "palette.warm-paper": {
+      "group": "palette",
+      "desc": "奶油纸底 + 墨黑正文 + 一支暖红。适合白板/手绘/档案感。",
+      "values": { "bg": "#F4EFE6", "ink": "#1C1A17", "dim": "#8A8177", "accent": "#C24B32", "luma_target": [180, 220], "sat_max": 0.35 },
+      "use_when": "白板讲解、教程、亲和力题材",
+      "avoid_when": "夜间阅读/暗室场景"
+    },
+    "palette.archive-sepia": {
+      "group": "palette",
+      "desc": "旧胶片棕 + 深青阴影；靠明度对比而非饱和。",
+      "values": { "bg": "#12100D", "ink": "#D9C8AE", "accent": "#C98A3E", "luma_target": [22, 34], "sat_max": 0.3 },
+      "use_when": "历史、档案、纪录片",
+      "avoid_when": "科技产品发布"
+    },
+    "type.serif-cn-en": {
+      "group": "type",
+      "desc": "英文标题用衬线（Noto Serif / Computer Modern 质感），中文副行 Noto Serif SC；正文与 HUD 用等宽或无衬线。",
+      "values": { "en_title_px": 64, "en_body_px": 39, "zh_sub_px": 27, "hud_px": 18, "min_px": 16 },
+      "use_when": "学术/讲习/纪录片字幕"
+    },
+    "type.mono-hud": {
+      "group": "type",
+      "desc": "HUD/读数全部等宽大写，字距拉开；与衬线正文形成'仪器 + 人文'对照。",
+      "values": { "hud_px": 14, "tracking": "0.18em", "case": "upper" },
+      "use_when": "仪器界面、数据读数、章节标签"
+    },
+    "surface.scanline-fine": {
+      "group": "surface",
+      "desc": "每 3px 一条 3% 黑扫描线 + 轻噪点；给画面'屏幕/胶片'质感。",
+      "values": { "line_px": 3, "alpha": 0.03, "grain_alpha": 0.02 },
+      "use_when": "仪器/档案/复古科幻"
+    },
+    "surface.vignette-soft": {
+      "group": "surface",
+      "desc": "椭圆暗角，中心 40% 不受影响；别做成黑框。",
+      "values": { "inner": 0.4, "outer_alpha": 0.55 },
+      "use_when": "几乎所有暗调画面"
+    },
+    "bloom.cheap": {
+      "group": "bloom",
+      "desc": "画布缩到 1/6 再放大叠加（lighter），成本约两次 drawImage；禁止逐帧 shadowBlur。",
+      "values": { "downscale": 6, "alpha": 0.55 },
+      "use_when": "发光线条、粒子、标题"
+    },
+    "motion.expoOut": {
+      "group": "motion",
+      "desc": "快出慢停；推镜/入场默认。",
+      "values": { "curve": "1-2^(-10t)" },
+      "use_when": "入场、推镜、强调"
+    },
+    "motion.inOutCubic": {
+      "group": "motion",
+      "desc": "两头慢中间快；长距离位移、环绕默认。",
+      "values": { "curve": "t<.5?4t^3:1-(-2t+2)^3/2" },
+      "use_when": "环绕、平移、章节转场"
+    },
+    "camera.dolly-steady": {
+      "group": "camera",
+      "desc": "物理推近（改变机位）而不是变焦；背景有视差。",
+      "values": { "fov": 42, "speed": "0.6–1.2 世界单位/秒", "easing": "expoOut" },
+      "use_when": "建立镜头→细节、强调"
+    },
+    "camera.orbit-parallax": {
+      "group": "camera",
+      "desc": "绕目标转 ±20–40°，前景与背景反向位移，制造纵深。",
+      "values": { "radius": 4.0, "yaw_range": [-30, 30], "fov": 40 },
+      "use_when": "展示立体结构、物体"
+    },
+    "camera.handheld-lite": {
+      "group": "camera",
+      "desc": "幅度 0.05–0.15 的平滑噪声抖动；不要随机跳变。",
+      "values": { "amp": 0.1, "freq": "0.6–1.2 Hz" },
+      "use_when": "档案、现场感"
+    },
+    "sound.ambient-bed": {
+      "group": "sound",
+      "desc": "程序合成环境声：低频铺底 + 稀疏脉冲；切点对齐章节边界。",
+      "values": { "low_band": "40–120Hz", "level_db": -22 },
+      "use_when": "无旁白视频"
+    }
+  },
+  "anti_default_face": {
+    "_comment": "从 Claude 生成视频语料里总结的'默认脸'特征，用作负向约束（measure.py 只报告，不自动判定）。",
+    "features": [
+      "居中大标题 + 副标题",
+      "左图右文 / 三栏卡片",
+      "底部深色字幕条",
+      "圆角卡片网格 + 单色线性图标",
+      "奶油底或纯黑霓虹渐变",
+      "无衬线字体 + 淡入淡出",
+      "每个场景一个居中 CTA"
+    ],
+    "rule": "讲习台至少违反其中 5 条，且必须是'故意违反'（写进 look 决策），不是碰巧。"
+  }
+}
