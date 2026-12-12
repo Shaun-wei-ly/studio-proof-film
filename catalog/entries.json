@@ -1,0 +1,719 @@
+{
+  "_comment": "素材目录 = 只描述 + 存档 + 标可测项。不放模板、不搬素材、不做风格包。community 来源一律只做测量与语法归纳，成品素材不进片。字段见 schemas/studio.schema.json#catalogEntry。",
+  "version": 1,
+  "updated": "2026-12-09",
+  "entries": [
+    {
+      "id": "claude-default-face",
+      "title": "AgentSkillsHub：怎么让 Claude 做的动画不千篇一律（2026-11-18 实测）",
+      "source": "https://agentskillshub.top/blog/make-claude-animations-that-dont-look-alike/zh/",
+      "type": "benchmark",
+      "provenance": "benchmark",
+      "language": "zh",
+      "duration_s": null,
+      "description": "对 Claude Code 做 6 类动画任务（落地页动效、动态 logo、精灵图、挥手吉祥物、动态流程图、讲解动画），装/不装动画 skill 各跑一遍，公开八帧拼图与成本。核心发现：brief 只写'发生什么'时，输出会收敛到同一套默认长相——奶油底、左图右文、居中标题、底部深色字幕条。",
+      "grammar": {
+        "camera": [
+          "static",
+          "简单推拉"
+        ],
+        "cuts": [
+          "淡入淡出"
+        ],
+        "motion": [
+          "缓动入场",
+          "无次级运动"
+        ],
+        "staging": [
+          "左图右文",
+          "居中标题",
+          "圆角卡片"
+        ],
+        "character": [],
+        "sound": []
+      },
+      "measurable": {
+        "tasks": 6,
+        "pass_without_skill": "5/6",
+        "cost_usd": 1.77,
+        "duration_per_task_min": [
+          0.9,
+          4.0
+        ]
+      },
+      "value": "负样本库：定义'AI 默认脸'的 7 个特征，可直接写进反默认脸检测。",
+      "caution": "文章结论基于单次实测；样例截图来自社区作品，只可引用观点不可搬运画面。",
+      "status": "measured",
+      "added": "2026-12-09"
+    },
+    {
+      "id": "xsct-neon-svg",
+      "title": "XSCT 评测：SVG 霓虹发光线条 LOGO 绘制动画（Claude Haiku 5）",
+      "source": "https://www.xsctbench.com/testcase/w_svganima_024/claude-haiku-5-5",
+      "type": "benchmark",
+      "provenance": "benchmark",
+      "language": "zh",
+      "duration_s": null,
+      "description": "三档难度的单文件 HTML/SVG 动画题；由 Claude、Gemini、Kimi 三家互评。题面自带黑底、霓虹青/粉、feGaussianBlur 发光、stroke-dasharray 描边书写。",
+      "grammar": {
+        "camera": [],
+        "cuts": [],
+        "motion": [
+          "描边书写",
+          "呼吸发光",
+          "扫描线"
+        ],
+        "staging": [
+          "纯黑底",
+          "中心构图",
+          "HUD 装饰"
+        ],
+        "character": [],
+        "sound": []
+      },
+      "measurable": {
+        "scores": [
+          90.7,
+          90.4,
+          91.6
+        ],
+        "difficulty": [
+          "basic",
+          "advanced",
+          "hard"
+        ]
+      },
+      "value": "证明'霓虹赛博审美'很大程度是题面审美；可作为'约束→风格'的量化案例。",
+      "caution": "分数由 AI 互评，非人类金标；题面规定风格，不能当模型偏好证据。",
+      "status": "described",
+      "added": "2026-12-09"
+    },
+    {
+      "id": "huashu-art-motion",
+      "title": "huashu-art-motion：35 种艺术风格 × 9 种解说语法",
+      "source": "https://github.com/alchaincyf/huashu-art-motion",
+      "type": "case-library",
+      "provenance": "community",
+      "language": "zh",
+      "duration_s": null,
+      "description": "一个把'画风'与'解说语法'预置成选项的动画 skill。作者用它在一天内做出'卡通形象穿越 23 种画风'的 2 分 08 秒一镜到底片；另含白板、Vox、Kurzgesagt、3Blue1Brown、发布会 UI、财经图表、故事、动态文字 8 种 YouTube 解说风格。",
+      "grammar": {
+        "camera": [
+          "一镜到底",
+          "跟随"
+        ],
+        "cuts": [
+          "画风切换即转场"
+        ],
+        "motion": [
+          "角色换帧",
+          "场景内持续运动"
+        ],
+        "staging": [
+          "插画场景",
+          "角色居中"
+        ],
+        "character": [
+          "2D 角色换帧",
+          "按画风重绘动作帧"
+        ],
+        "sound": [
+          "按画风换乐器（骨笛/琵琶/三味线/方波）"
+        ]
+      },
+      "measurable": {
+        "styles": 35,
+        "explainer_grammars": 9,
+        "duration_s": 128
+      },
+      "value": "解说语法清单可用（白板/Vox/3b1b/图表…）；运动热力图方法可借鉴。",
+      "caution": "风格与素材来自他人作品，禁止搬运；只提取语法标签。",
+      "status": "described",
+      "added": "2026-12-09"
+    },
+    {
+      "id": "awesome-opus-5-5-video",
+      "title": "awesome-opus-5.5-video：视频/动效/3D/游戏案例合集",
+      "source": "https://github.com/zhuyansen/awesome-opus-5.5-video",
+      "type": "case-library",
+      "provenance": "community",
+      "language": "zh-en",
+      "duration_s": null,
+      "description": "用 Claude Opus 5.5 代码渲染出的视频、动态图形、3D 场景与游戏合辑，附原帖、prompt 与源码，中英双语。",
+      "grammar": {
+        "camera": [
+          "混合"
+        ],
+        "cuts": [
+          "混合"
+        ],
+        "motion": [
+          "混合"
+        ],
+        "staging": [
+          "混合"
+        ],
+        "character": [
+          "少量"
+        ],
+        "sound": [
+          "部分有"
+        ]
+      },
+      "measurable": {},
+      "value": "取样池：按类型抽样后进 measure.py 量分布。",
+      "caution": "社区作品版权归属原作者，仅做描述与测量。",
+      "status": "described",
+      "added": "2026-12-09"
+    },
+    {
+      "id": "opus-video-prompts-54",
+      "title": "opus-video-prompts：54 个案例 + 可直接复制的提示词",
+      "source": "https://github.com/joeseesun/opus-video-prompts",
+      "type": "case-library",
+      "provenance": "community",
+      "language": "zh",
+      "duration_s": null,
+      "description": "把网上'Claude 代码出片'案例整理成 54 条 prompt + 成片对照的仓库。",
+      "grammar": {
+        "camera": [
+          "混合"
+        ],
+        "cuts": [
+          "混合"
+        ],
+        "motion": [
+          "混合"
+        ],
+        "staging": [
+          "混合"
+        ],
+        "character": [],
+        "sound": []
+      },
+      "measurable": {
+        "cases": 54
+      },
+      "value": "研究'提示词里写了什么 → 画面里出现什么'的映射。",
+      "caution": "prompt 本身可参考，成片不可搬运。",
+      "status": "described",
+      "added": "2026-12-09"
+    },
+    {
+      "id": "js-animation-30-ranked",
+      "title": "30 个浏览器动画案例（按 X 浏览量排序）",
+      "source": "https://github.com/jacobbubu/claude-opus-5-5-js-animation-research",
+      "type": "case-library",
+      "provenance": "community",
+      "language": "zh",
+      "duration_s": null,
+      "description": "30 条已验证的 Opus 5.5 浏览器动画，按 X 浏览量排序，附视频、截图、prompt 与方法。",
+      "grammar": {
+        "camera": [
+          "混合"
+        ],
+        "cuts": [
+          "混合"
+        ],
+        "motion": [
+          "混合"
+        ],
+        "staging": [
+          "混合"
+        ],
+        "character": [],
+        "sound": []
+      },
+      "measurable": {
+        "cases": 30,
+        "rank_by": "X views"
+      },
+      "value": "研究'传播有效性 vs 语法特征'的相关性。",
+      "caution": "浏览量为作者自述，未独立核实。",
+      "status": "described",
+      "added": "2026-12-09"
+    },
+    {
+      "id": "claude-motion-official",
+      "title": "Claude Motion（Anthropic 官方，2026-10-08 公布）",
+      "source": "https://support.claude.com/en/articles/17454997",
+      "type": "article",
+      "provenance": "official",
+      "language": "en",
+      "duration_s": null,
+      "description": "Team/Enterprise 内测功能：描述动画 → 按模板生成代码 → 导出 MP4。官方明确说明不使用视频生成模型，不生成真实影像或人物；示例是讲解片、动态图表、产品演示。",
+      "grammar": {
+        "camera": [
+          "static",
+          "简单推拉"
+        ],
+        "cuts": [
+          "淡入淡出"
+        ],
+        "motion": [
+          "图表生长",
+          "文字入场"
+        ],
+        "staging": [
+          "版式化",
+          "克制的信息图"
+        ],
+        "character": [],
+        "sound": []
+      },
+      "measurable": {},
+      "value": "官方审美基线：模板化、图表化、克制；用于对照'我们不要什么'。",
+      "caution": "产品能力与可用套餐随时间变化，引用注明日期。",
+      "status": "described",
+      "added": "2026-12-09"
+    },
+    {
+      "id": "json2video-routes",
+      "title": "Can Claude make videos? 五条路线总览（2026-10 核对）",
+      "source": "https://json2video.com/claude-video/",
+      "type": "article",
+      "provenance": "official",
+      "language": "en",
+      "duration_s": null,
+      "description": "把'Claude 做视频'拆成五条路线：Claude Motion / Remotion / HyperFrames / 生成 API（Runway、Veo）/ 剪辑 API（JSON2Video），逐条给成本、适用场景、渲染位置。核心论点可用一句话概括：路线决定质感。",
+      "grammar": {
+        "camera": [
+          "按路线变化"
+        ],
+        "cuts": [
+          "按路线变化"
+        ],
+        "motion": [
+          "Remotion=React 生态；HyperFrames=网页排版"
+        ],
+        "staging": [
+          "按路线变化"
+        ],
+        "character": [],
+        "sound": [
+          "剪辑 API 负责配音/字幕/音乐"
+        ]
+      },
+      "measurable": {
+        "routes": 5,
+        "checked": "2026-10-18"
+      },
+      "value": "支持'工具链决定风格'的工程证据。",
+      "caution": "厂商文章，含自家产品推荐。",
+      "status": "archived",
+      "added": "2026-12-09"
+    },
+    {
+      "id": "hard-questions-ad",
+      "title": "Anthropic \"There's hope in hard questions\" 品牌片（2026-07）",
+      "source": "https://www.anthropic.com/news/hard-questions",
+      "type": "ad",
+      "provenance": "official",
+      "language": "en",
+      "duration_s": null,
+      "description": "官方广告：燃烧的房子、墓地、监控人群、暗室里的孩子，配短促提问式旁白；结尾 'Keep thinking.'。低饱和、暗调、反爽感，引发'太悲观/不敬'争议，Altman 公开调侃。",
+      "grammar": {
+        "camera": [
+          "固定+缓慢推进",
+          "特写堆叠"
+        ],
+        "cuts": [
+          "硬切",
+          "节奏跟旁白"
+        ],
+        "motion": [
+          "弱运动，靠剪辑制造压力"
+        ],
+        "staging": [
+          "纪实影像",
+          "高对比暗调"
+        ],
+        "character": [
+          "真人素材"
+        ],
+        "sound": [
+          "低频氛围 + 旁白"
+        ]
+      },
+      "measurable": {
+        "controversy": "high"
+      },
+      "value": "官方品牌审美样本：暗、克制、伦理、反爽感；与社区'霓虹赛博'形成对照。",
+      "caution": "官方广告素材版权归 Anthropic；不可复用画面。",
+      "status": "described",
+      "added": "2026-12-09"
+    },
+    {
+      "id": "f-quantum-trailer",
+      "title": "F：《量子》5 分钟电影感科普（B站）",
+      "source": "C:\\Users\\bx\\Videos\\屏幕录制\\屏幕录制 2026-11-20 043128.mp4",
+      "type": "own-material",
+      "provenance": "own",
+      "language": "zh",
+      "duration_s": 302,
+      "description": "5 分钟 10 章的量子力学'预告片'：近黑底 + 体积光、粒子云、Bloch 球、氢原子轨道；151 秒只有 18 处硬切，运动靠镜头慢推与内部流动；77% 音频能量在 120Hz 以下，无旁白。",
+      "grammar": {
+        "camera": [
+          "慢推",
+          "绕轴旋转",
+          "景深虚焦"
+        ],
+        "cuts": [
+          "极少硬切（18 处/151s）"
+        ],
+        "motion": [
+          "粒子/波/光持续内部运动",
+          "98% 帧有变化"
+        ],
+        "staging": [
+          "纯黑底",
+          "巨大发光标题",
+          "章节 HUD"
+        ],
+        "character": [],
+        "sound": [
+          "低频氛围床",
+          "无旁白"
+        ]
+      },
+      "measurable": {
+        "frame_diff": 9.04,
+        "moving": 0.98,
+        "luma": 26.6,
+        "sat": 0.41,
+        "hue": 236,
+        "cuts": 18
+      },
+      "value": "运动量上限基准；证明'镜头运动'比'切镜'更高级。",
+      "caution": "他人作品，仅单帧引用与测量；禁止搬运。",
+      "status": "measured",
+      "added": "2026-12-09"
+    },
+    {
+      "id": "tianhe-course",
+      "title": "天河物理考研 AI 助理（A/B 两集：谐振子 / 位移电流）",
+      "source": "C:\\Users\\bx\\Videos\\屏幕录制\\屏幕录制 2026-11-20 034214.mp4",
+      "type": "own-material",
+      "provenance": "own",
+      "language": "zh",
+      "duration_s": 45,
+      "description": "AI 家教 App 的屏幕录制，视觉粗糙（AI 助手 UI + 像素角色），但把'题面→旧方法→缺陷→新工具→代入→结论'整条推理链写在黑板上。",
+      "grammar": {
+        "camera": [
+          "固定"
+        ],
+        "cuts": [
+          "章节跳转"
+        ],
+        "motion": [
+          "板书逐行",
+          "角色 idle 抖动"
+        ],
+        "staging": [
+          "左板书右角色",
+          "信息密度高"
+        ],
+        "character": [
+          "像素角色 idle"
+        ],
+        "sound": [
+          "基本静音"
+        ]
+      },
+      "measurable": {
+        "frame_diff": "低",
+        "value": "推理链完整度"
+      },
+      "value": "讲习格式的'逻辑'基准：板书作为推理载体。",
+      "caution": "App 录屏，版权归原方；只做逻辑参考。",
+      "status": "measured",
+      "added": "2026-12-09"
+    },
+    {
+      "id": "1859-2026",
+      "title": "《1859-2026》参考片（B站 BV1j8y8zgExn）",
+      "source": "https://www.bilibili.com/video/BV1j8y8zgExn",
+      "type": "own-material",
+      "provenance": "own",
+      "language": "zh",
+      "duration_s": 469,
+      "description": "52 镜的档案纪录片：档案影像 + 程序图形 + 六层字幕 + 章节换色相（琥珀→深蓝→翠绿）；商业配乐。",
+      "grammar": {
+        "camera": [
+          "缓推",
+          "档案缩放"
+        ],
+        "cuts": [
+          "音乐驱动",
+          "约 6.7 镜/分钟"
+        ],
+        "motion": [
+          "档案素材漂移",
+          "图形生长"
+        ],
+        "staging": [
+          "全画幅",
+          "六层字幕"
+        ],
+        "character": [],
+        "sound": [
+          "商业配乐"
+        ]
+      },
+      "measurable": {
+        "frame_diff": 5.78,
+        "moving": 0.95,
+        "luma": 31.8,
+        "sat": 0.43,
+        "hue": 180,
+        "shots": 52
+      },
+      "value": "纪录片格式的节奏与字幕层基准。",
+      "caution": "版权归原方；只测不搬。",
+      "status": "measured",
+      "added": "2026-12-09"
+    },
+    {
+      "id": "nasa-galileo-cassini",
+      "title": "NASA 伽利略/卡西尼档案素材拆解（ref_new/）",
+      "source": "ref_new/galileo_test, ref_new/cassini_test, ref_new/zoomseq, ref_new/zoom2",
+      "type": "own-material",
+      "provenance": "own",
+      "language": "en",
+      "duration_s": null,
+      "description": "对 NASA 任务影像做的逐帧拆解：切点、镜头、缩放序列（zoomseq/zoom2）、关键帧。用于档案纪录片的素材管线与缩放语法。",
+      "grammar": {
+        "camera": [
+          "缩放序列",
+          "档案推拉"
+        ],
+        "cuts": [
+          "档案剪辑"
+        ],
+        "motion": [
+          "图片漂移",
+          "缩放"
+        ],
+        "staging": [
+          "全画幅档案"
+        ],
+        "character": [],
+        "sound": []
+      },
+      "measurable": {
+        "keys": [
+          "key_8",
+          "key_88",
+          "key_196"
+        ],
+        "zoom_frames": 170
+      },
+      "value": "素材管线与'缩放'语法的实测数据。",
+      "caution": "NASA 素材多为公有领域，仍需逐张核对授权。",
+      "status": "measured",
+      "added": "2026-12-09"
+    },
+    {
+      "id": "kimi-k3-films",
+      "title": "Kimi K3 预告片 / 开放权重片（2026-07）",
+      "source": "https://www.huxiu.com/brief/293023.html",
+      "type": "ad",
+      "provenance": "community",
+      "language": "zh",
+      "duration_s": 36,
+      "description": "36 秒预告片像'被拆开的科学档案'：磁场线、推理力场、Berlioz 风爵士；官方称由 K3 自己完成选片/卡点/动作匹配/音频。开放权重片用水墨'道'字粒子化转网络拓扑与科学线描，干净克制。",
+      "grammar": {
+        "camera": [
+          "缓推",
+          "粒子化转场"
+        ],
+        "cuts": [
+          "节拍卡点"
+        ],
+        "motion": [
+          "水墨粒子化",
+          "线描生长"
+        ],
+        "staging": [
+          "科学档案感",
+          "黑底"
+        ],
+        "character": [],
+        "sound": [
+          "爵士/电子"
+        ]
+      },
+      "measurable": {
+        "duration_s": 36
+      },
+      "value": "品牌片审美参考：克制冷调 + 模型自剪（自动化剪辑的早期信号）。",
+      "caution": "品牌物料版权归月之暗面；只做描述。",
+      "status": "described",
+      "added": "2026-12-09"
+    },
+    {
+      "id": "remotion-hyperframes",
+      "title": "Remotion / HyperFrames / 确定性渲染管线",
+      "source": "https://github.com/remotion-dev/claude-code-plugin ; https://github.com/heygen-com/hyperframes ; https://huggingface.co/blog/karmen-beatapi/how-to-make-videos-with-claude-opus-5-5",
+      "type": "article",
+      "provenance": "community",
+      "language": "en",
+      "duration_s": null,
+      "description": "两条工程路线：React 组件→视频（Remotion），HTML+GSAP→逐帧渲染（HyperFrames）；以及 HuggingFace 上'prompt→代码→逐帧→编码'的确定性管线教程。",
+      "grammar": {
+        "camera": [
+          "代码控制"
+        ],
+        "cuts": [
+          "代码控制"
+        ],
+        "motion": [
+          "GSAP/React 缓动"
+        ],
+        "staging": [
+          "网页排版"
+        ],
+        "character": [],
+        "sound": []
+      },
+      "measurable": {},
+      "value": "工程参照：确定性渲染、断点续渲、逐帧可复现——与我们的 pipeline 同构。",
+      "caution": "开源许可各异（Remotion 商用需授权），记录清楚。",
+      "status": "archived",
+      "added": "2026-12-09"
+    },
+    {
+      "id": "stop-motion-ai-film-academy",
+      "title": "全 AI 生成动画电影被奥斯卡排除（2026-12-03 新闻）",
+      "source": "https://www.gizmodo.jp/article/2612-ai-generated-animated-film-academy-awards/",
+      "type": "article",
+      "provenance": "official",
+      "language": "ja",
+      "duration_s": null,
+      "description": "一则行业新闻：全篇由生成 AI 制作的动画电影未进入奥斯卡评选。用于标记'AI 影像'在主流评价体系中的边界。",
+      "grammar": {
+        "camera": [],
+        "cuts": [],
+        "motion": [],
+        "staging": [],
+        "character": [],
+        "sound": []
+      },
+      "measurable": {},
+      "value": "行业语境：说明'技术可达'与'被承认'之间还有距离。",
+      "caution": "新闻转述，细节以原报道为准。",
+      "status": "described",
+      "added": "2026-12-09"
+    },
+    {
+      "id": "math-fastfood-series",
+      "title": "数学速览系列（3 支：30 定理 / 18 不等式 / 30 方法）",
+      "source": "studio/catalog/refs/math1-3（录屏于 2026-12-09）",
+      "type": "series",
+      "provenance": "community",
+      "language": "zh",
+      "duration_s": 343.8,
+      "description": "三支同模板的数学快餐：每卡 3.5–7 秒，左可视化 + 右证据面板（定理/方法名、公式、2–4 个数值验证、历史注脚），一行洞察字幕，章节 HUD + 页码 + 细进度条；math2 中间插入'18 个不等式关系网'总览。",
+      "grammar": {
+        "camera": [
+          "高频微推",
+          "微移"
+        ],
+        "cuts": [
+          "卡片硬切",
+          "章节切换"
+        ],
+        "motion": [
+          "曲线生长",
+          "数值条",
+          "关系网连线"
+        ],
+        "staging": [
+          "左图右卡",
+          "深底发光",
+          "章节 HUD"
+        ],
+        "character": [],
+        "sound": [
+          "低频电子床",
+          "章节处留静段"
+        ]
+      },
+      "measurable": {
+        "bpm": 172.3,
+        "onset_per_s": 0.87,
+        "rms_db": -23.0,
+        "low_band_ratio": 0.76,
+        "flow_4fps": 1.44,
+        "events_per_100s": [
+          23,
+          57,
+          22
+        ],
+        "silent_window": "第 6 个十分位 −27 dB"
+      },
+      "value": "形式层：卡式证据面板、关系网总览、一行洞察、历史注脚。",
+      "caution": "他人作品录屏，版权归原作者；只做描述与测量，禁止搬运画面/配色/版式。",
+      "status": "measured",
+      "added": "2026-12-09"
+    },
+    {
+      "id": "stock-history-series",
+      "title": "股市编年史（2 支：96s 暴跌复盘 / 7:09 恒指 50 年，竖屏）",
+      "source": "studio/catalog/refs/stock1-2（录屏于 2026-12-09，画面水印'楼林Studio'）",
+      "type": "series",
+      "provenance": "community",
+      "language": "zh",
+      "duration_s": 525.7,
+      "description": "竖屏 K 线编年史：几乎不切镜（96s 仅 5 个场景事件，429s 仅 32 个），靠沿时间轴连续运镜 + 事件处推近 + 大数字揭示；能量曲线爬升到 2/3 处峰值再释放，视觉事件与音乐 onset 中位差 0.07–0.10 s。",
+      "grammar": {
+        "camera": [
+          "沿时间轴平移",
+          "事件推近",
+          "轻微震动"
+        ],
+        "cuts": [
+          "章节级极少量"
+        ],
+        "motion": [
+          "K 线生长",
+          "大数字弹出",
+          "局部标注"
+        ],
+        "staging": [
+          "竖屏单焦点",
+          "黑底",
+          "红绿高对比"
+        ],
+        "character": [],
+        "sound": [
+          "低频史诗床",
+          "事件重音",
+          "稀疏留白"
+        ]
+      },
+      "measurable": {
+        "bpm": 129.2,
+        "onset_per_s": 0.83,
+        "rms_db": -26.0,
+        "low_band_ratio": 0.88,
+        "flow_4fps": [
+          0.57,
+          0.72
+        ],
+        "events": [
+          5,
+          32
+        ],
+        "event_onset_gap_median_s": [
+          0.1,
+          0.07
+        ]
+      },
+      "value": "能量层：能量弧、事件-音效锁、连续运镜、大数字视觉重音、低频床 + 留白。",
+      "caution": "他人作品录屏，版权归原作者；只做描述与测量。",
+      "status": "measured",
+      "added": "2026-12-09"
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "math1": {
+    "name": "屏幕录制 2026-12-09 212936.mp4",
+    "duration": 104.64,
+    "frames": 12,
+    "sheet": "F:\\HuaweiMoveData\\Users\\bx\\Desktop\\0\\studio\\catalog\\refs\\math1\\sheet.jpg",
+    "audio": "F:\\HuaweiMoveData\\Users\\bx\\Desktop\\0\\studio\\catalog\\refs\\math1\\audio.wav",
+    "cuts": [
+      11.5,
+      25.6,
+      42.53,
+      58.1,
+      62.67,
+      72.53,
+      97.97
+    ]
+  },
+  "math2": {
+    "name": "屏幕录制 2026-12-09 213240.mp4",
+    "duration": 133.4,
+    "frames": 12,
+    "sheet": "F:\\HuaweiMoveData\\Users\\bx\\Desktop\\0\\studio\\catalog\\refs\\math2\\sheet.jpg",
+    "audio": "F:\\HuaweiMoveData\\Users\\bx\\Desktop\\0\\studio\\catalog\\refs\\math2\\audio.wav",
+    "cuts": [
+      10.27,
+      15.2,
+      49.47,
+      60.4,
+      62.53,
+      66.77,
+      71.0,
+      75.23,
+      95.7,
+      98.53,
+      104.87,
+      108.07,
+      117.9,
+      124.27,
+      132.03
+    ]
+  },
+  "math3": {
+    "name": "屏幕录制 2026-12-09 213500.mp4",
+    "duration": 105.77,
+    "frames": 12,
+    "sheet": "F:\\HuaweiMoveData\\Users\\bx\\Desktop\\0\\studio\\catalog\\refs\\math3\\sheet.jpg",
+    "audio": "F:\\HuaweiMoveData\\Users\\bx\\Desktop\\0\\studio\\catalog\\refs\\math3\\audio.wav",
+    "cuts": [
+      0.27,
+      4.43,
+      29.87,
+      49.63,
+      59.53,
+      63.73,
+      77.87
+    ]
+  },
+  "stock1": {
+    "name": "屏幕录制 2026-12-09 213725.mp4",
+    "duration": 96.57,
+    "frames": 12,
+    "sheet": "F:\\HuaweiMoveData\\Users\\bx\\Desktop\\0\\studio\\catalog\\refs\\stock1\\sheet.jpg",
+    "audio": "F:\\HuaweiMoveData\\Users\\bx\\Desktop\\0\\studio\\catalog\\refs\\stock1\\audio.wav",
+    "cuts": []
+  },
+  "stock2": {
+    "name": "屏幕录制 2026-12-09 215136.mp4",
+    "duration": 429.17,
+    "frames": 12,
+    "sheet": "F:\\HuaweiMoveData\\Users\\bx\\Desktop\\0\\studio\\catalog\\refs\\stock2\\sheet.jpg",
+    "audio": "F:\\HuaweiMoveData\\Users\\bx\\Desktop\\0\\studio\\catalog\\refs\\stock2\\audio.wav",
+    "cuts": [
+      401.77
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "math1": {
+    "onsets": 173,
+    "gap_med": 0.35,
+    "gap_p95": 1.59,
+    "gap_max": 13.24,
+    "gaps_gt_1s": 15
+  },
+  "math2": {
+    "onsets": 221,
+    "gap_med": 0.35,
+    "gap_p95": 1.94,
+    "gap_max": 12.89,
+    "gaps_gt_1s": 22
+  },
+  "math3": {
+    "onsets": 171,
+    "gap_med": 0.35,
+    "gap_p95": 1.61,
+    "gap_max": 13.24,
+    "gaps_gt_1s": 13
+  },
+  "stock1": {
+    "onsets": 111,
+    "gap_med": 0.46,
+    "gap_p95": 1.86,
+    "gap_max": 5.53,
+    "gaps_gt_1s": 34
+  },
+  "stock2": {
+    "onsets": 552,
+    "gap_med": 0.48,
+    "gap_p95": 2.15,
+    "gap_max": 9.52,
+    "gaps_gt_1s": 122
+  }
+}

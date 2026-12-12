@@ -1,0 +1,130 @@
+{
+  "_comment": "运镜机器可读清单。渲染器按 id 分发；qc 用 measurable 做代理指标。新增运镜要先在这里登记，再写渲染实现。",
+  "version": 1,
+  "camera_moves": [
+    {
+      "id": "static",
+      "cn": "固定",
+      "params": ["pos", "target", "fov", "roll"],
+      "use_when": "讲习、读数、可读性优先",
+      "avoid_when": "需要强调/揭示",
+      "measurable": { "global_shift_px": [0, 0.3], "scale_rate": [0.99, 1.01] },
+      "cost": "free"
+    },
+    {
+      "id": "push-in",
+      "cn": "推",
+      "params": ["from", "to", "target", "fov", "ease"],
+      "use_when": "建立→细节、强调、紧张；有视差",
+      "avoid_when": "长镜头连续推（会晕）",
+      "measurable": { "scale_rate": [1.05, 3.0], "parallax_layers": [2, 3] },
+      "cost": "free"
+    },
+    {
+      "id": "pull-out",
+      "cn": "拉",
+      "params": ["from", "to", "target", "fov", "ease"],
+      "use_when": "揭示全貌、收束、离场",
+      "avoid_when": "信息密集段",
+      "measurable": { "scale_rate": [0.33, 0.95] },
+      "cost": "free"
+    },
+    {
+      "id": "zoom",
+      "cn": "变焦",
+      "params": ["fov_from", "fov_to", "ease"],
+      "use_when": "压缩空间、档案感、风格化",
+      "avoid_when": "追求真实视差时（与推不同）",
+      "measurable": { "global_shift_px": [0, 1], "scale_rate": [1.05, 2.5] },
+      "cost": "free"
+    },
+    {
+      "id": "pan",
+      "cn": "摇",
+      "params": ["pos", "target_from", "target_to", "ease"],
+      "use_when": "扫视、展示横向信息",
+      "avoid_when": "文字阅读段（会扫不到）",
+      "measurable": { "global_shift_px": [2, 12] },
+      "cost": "free"
+    },
+    {
+      "id": "tilt",
+      "cn": "俯仰",
+      "params": ["pos", "target_from", "target_to", "ease"],
+      "use_when": "揭示高度、上下结构",
+      "avoid_when": "长段使用",
+      "measurable": { "global_shift_px": [2, 12] },
+      "cost": "free"
+    },
+    {
+      "id": "truck",
+      "cn": "移",
+      "params": ["from", "to", "target", "ease"],
+      "use_when": "平行展示、跟拍静物",
+      "avoid_when": "多主体画面",
+      "measurable": { "global_shift_px": [2, 14] },
+      "cost": "free"
+    },
+    {
+      "id": "pedestal",
+      "cn": "升降",
+      "params": ["from", "to", "target", "ease"],
+      "use_when": "上下揭示、层级",
+      "avoid_when": "近景",
+      "measurable": { "global_shift_px": [2, 14] },
+      "cost": "free"
+    },
+    {
+      "id": "orbit",
+      "cn": "环绕",
+      "params": ["target", "radius", "height", "yaw_from", "yaw_to", "fov", "ease"],
+      "use_when": "展示立体结构、物体；视差最强",
+      "avoid_when": "文字为主画面（透视变形）",
+      "measurable": { "parallax_layers": [2, 3], "global_shift_px": [1, 8] },
+      "cost": "free"
+    },
+    {
+      "id": "tracking",
+      "cn": "跟",
+      "params": ["subject", "offset", "ease"],
+      "use_when": "跟随主体运动",
+      "avoid_when": "主体静止",
+      "measurable": { "subject_center_std": [0, 0.02] },
+      "cost": "medium"
+    },
+    {
+      "id": "crane",
+      "cn": "升降臂",
+      "params": ["from", "to", "target_from", "target_to", "ease"],
+      "use_when": "开场揭示规模",
+      "avoid_when": "短视频（来不及建立）",
+      "measurable": { "global_shift_px": [3, 20] },
+      "cost": "medium"
+    },
+    {
+      "id": "handheld",
+      "cn": "手持",
+      "params": ["amp", "freq", "seed"],
+      "use_when": "档案、现场感",
+      "avoid_when": "讲习、数据读数",
+      "measurable": { "jitter_px": [0.2, 2.0] },
+      "cost": "free"
+    },
+    {
+      "id": "whip-pan",
+      "cn": "甩",
+      "params": ["from_yaw", "to_yaw", "dur_frames"],
+      "use_when": "高能转场（<8 帧）",
+      "avoid_when": "连续使用",
+      "measurable": { "global_shift_px": [20, 200] },
+      "cost": "low"
+    }
+  ],
+  "easing": ["linear", "inOutCubic", "expoOut", "expoInOut", "quartOut", "spring"],
+  "rules": [
+    "同一集最多 2 种主导运镜",
+    "推与变焦不可混用为同一效果",
+    "机位运动时长 ≥ 0.8 s（除甩镜头）",
+    "切点前 0.2 s 内应有运动（cut on motion）"
+  ]
+}

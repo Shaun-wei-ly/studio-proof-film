@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+out/
+frames/
+*.mp4
+*.wav
+*.mp3

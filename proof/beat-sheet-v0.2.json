@@ -1,0 +1,174 @@
+{
+  "meta": {
+    "title": "Cauchy–Kovalevskaya 定理 · 120 秒结构验证片 v0.2",
+    "episode": "EP.00",
+    "series": "proof-film",
+    "duration_s": 120,
+    "fps": 30,
+    "key_root": "D",
+    "author": "bx + agent",
+    "version": "0.2",
+    "notes": "v0.2 修正：去掉分类标签字样；开头用 fade 大字；打字更快更密；中后段元素与配乐递增；史实待核验"
+  },
+  "tempo": { "master_bpm": 120, "bar_s": 2.0, "strings_feel": "half_time" },
+  "energy": {
+    "anchors": [
+      [0, 0.05], [4, 0.10], [8, 0.16], [13, 0.22], [19, 0.27], [25, 0.32],
+      [31, 0.36], [38, 0.40], [45, 0.46], [52, 0.50], [58, 0.54], [63, 0.56],
+      [65.0, 0.10], [66.25, 0.92], [70, 0.60], [74, 0.55], [78, 0.58],
+      [81.5, 0.10], [82.5, 1.00], [86, 0.72], [91, 0.50], [95, 0.45],
+      [98, 0.50], [102, 0.35], [106, 0.22], [110, 0.30], [115, 0.45], [120, 0.05]
+    ],
+    "peaks": [
+      { "id": "B1", "at_pct": 66.25, "pre_drop_s": 0.8, "shake_level": "S3", "note": "收敛半径为正：形式解变真解" },
+      { "id": "B2", "at_pct": 82.5, "pre_drop_s": 0.8, "shake_level": "S3", "note": "从一道方程到一整类" }
+    ]
+  },
+  "sections": [
+    { "id": "S0", "t": [0.0, 5.0], "name": "档案启封", "b_role": "黑场微光 → 工作台" },
+    { "id": "S1", "t": [5.0, 18.33], "name": "抛出难题", "b_role": "fade 大字：定理、陈述、历史" },
+    { "id": "S2", "t": [18.33, 31.67], "name": "历史纠缠", "b_role": "fade 文本：年代、师承、正常形式门槛" },
+    { "id": "S3", "t": [31.67, 53.33], "name": "工具与知识", "b_role": "逐渐加速：工具卡 + 密排打字，配乐渐入" },
+    { "id": "S4", "t": [53.33, 91.67], "name": "证明展开", "b_role": "逐段拆解，两个爆点，元素与配乐递增" },
+    { "id": "S5", "t": [91.67, 100.0], "name": "收束", "b_role": "拉远，fade 收尾，弦乐回归" }
+  ],
+  "displays": [
+    { "text": "柯西—柯瓦列夫斯卡娅定理", "style": "theorem", "at": "bar 4:1", "in_s": 0.8, "out_s": 0.6 },
+    { "text": "若右端与初始数据解析，方程存在唯一解析解", "style": "statement", "at": "bar 6:1", "in_s": 0.6, "out_s": 0.5 },
+    { "text": "Cauchy 1842  ·  Kovalevskaya 1874", "style": "history", "at": "bar 8:1", "in_s": 0.5, "out_s": 0.5 },
+    { "text": "Kovalevskaya 将 Cauchy 的单方程结论推广至方程组", "style": "quote", "at": "bar 9:2", "in_s": 0.6, "out_s": 0.5 },
+
+    { "text": "1874 · 哥廷根", "style": "history", "at": "bar 12:1", "in_s": 0.4, "out_s": 0.4 },
+    { "text": "Weierstrass 在柏林指导 Kovalevskaya（女性当时不能正式入学）", "style": "quote", "at": "bar 13:2", "in_s": 0.5, "out_s": 0.5 },
+    { "text": "定理要求方程已解出最高阶导数（正常形式）", "style": "statement", "at": "bar 15:1", "in_s": 0.5, "out_s": 0.5 },
+    { "text": "该条件称为正常形式（normal form）", "style": "concept", "at": "bar 17:1", "in_s": 0.5, "out_s": 0.5 },
+
+    { "text": "解析函数", "style": "tool", "at": "bar 20:1", "in_s": 0.4, "out_s": 0.4 },
+    { "text": "形式幂级数", "style": "tool", "at": "bar 22:2", "in_s": 0.4, "out_s": 0.4 },
+    { "text": "优级数", "style": "tool", "at": "bar 25:1", "in_s": 0.4, "out_s": 0.4 },
+    { "text": "Cauchy 估计", "style": "tool", "at": "bar 28:1", "in_s": 0.4, "out_s": 0.4 },
+    { "text": "正常形式", "style": "concept", "at": "bar 30:2", "in_s": 0.4, "out_s": 0.4 },
+
+    { "text": "优级数法", "style": "concept", "at": "bar 33:1", "in_s": 0.4, "out_s": 0.4 },
+    { "text": "M / r^n", "style": "formula", "at": "bar 37:1", "in_s": 0.3, "out_s": 0.4 },
+    { "text": "唯一性", "style": "tool", "at": "bar 46:1", "in_s": 0.4, "out_s": 0.4 },
+    { "text": "柯西—柯瓦列夫斯卡娅定理", "style": "theorem", "at": "bar 51:2", "in_s": 0.5, "out_s": 0.6 },
+
+    { "text": "Kovalevskaya，1874。", "style": "close", "at": "bar 56:1", "in_s": 0.8, "out_s": 0.8 },
+    { "text": "该证明方法沿用至今。", "style": "close", "at": "bar 58:1", "in_s": 0.8, "out_s": 1.0 }
+  ],
+  "units": [
+    {
+      "id": "U01", "type": "history", "at": "bar 20:1",
+      "subtitle": [ { "text": "解析函数在每点邻域内可展为收敛幂级数", "style": "answer", "char_grid": "1/12", "hold_beats": 4, "cjk": true } ],
+      "geometry": { "op": "none" }, "camera": [ { "move": "drift", "at": "bar 20:1", "dur_beats": 8 } ]
+    },
+    {
+      "id": "U02", "type": "history", "at": "bar 22:2",
+      "subtitle": [ { "text": "设解为形式幂级数，逐项比较系数", "style": "answer", "char_grid": "1/12", "hold_beats": 4, "cjk": true } ],
+      "geometry": { "op": "none" }, "camera": [ { "move": "drift", "at": "bar 22:2", "dur_beats": 8 } ]
+    },
+    {
+      "id": "U03", "type": "history", "at": "bar 25:1",
+      "subtitle": [ { "text": "构造优级数，使系数逐项控制原级数", "style": "answer", "char_grid": "1/12", "hold_beats": 4, "cjk": true } ],
+      "geometry": { "op": "none" }, "camera": [ { "move": "drift", "at": "bar 25:1", "dur_beats": 8 } ],
+      "math_check": "verify/ck_demo.py::U03"
+    },
+    {
+      "id": "U04", "type": "history", "at": "bar 28:1",
+      "subtitle": [ { "text": "由 Cauchy 估计控制系数", "style": "answer", "char_grid": "1/12", "hold_beats": 4, "cjk": true } ],
+      "geometry": { "op": "none" }, "camera": [ { "move": "drift", "at": "bar 28:1", "dur_beats": 8 } ],
+      "math_check": "verify/ck_demo.py::U04"
+    },
+    {
+      "id": "U05", "type": "history", "at": "bar 30:2",
+      "subtitle": [ { "text": "将方程解出最高阶导数，即正常形式", "style": "answer", "char_grid": "1/12", "hold_beats": 4, "cjk": true } ],
+      "geometry": { "op": "coordinate_twist", "target": "paper", "duration_beats": 6 },
+      "camera": [ { "move": "drift", "at": "bar 30:2", "dur_beats": 8 } ],
+      "math_check": "verify/ck_demo.py::U05"
+    },
+
+    {
+      "id": "U06", "type": "tool_intro", "at": "bar 33:1",
+      "subtitle": [ { "text": "构造优级数，使系数控制原级数", "style": "answer", "char_grid": "1/12", "hold_beats": 4, "cjk": true } ],
+      "geometry": { "op": "majorant_envelope", "target": "series_columns", "duration_beats": 8 },
+      "camera": [ { "move": "pull_back", "at": "bar 32:2", "dur_beats": 2 } ],
+      "audio": [ { "event": "whoosh", "at": "bar 32:2" }, { "event": "key_change", "at": "bar 33:1" } ],
+      "math_check": "verify/ck_demo.py::U06"
+    },
+    {
+      "id": "U07", "type": "answer", "at": "bar 37:1",
+      "subtitle": [ { "text": "优级数系数逐项大于原级数系数", "style": "answer", "char_grid": "1/12", "hold_beats": 4, "cjk": true } ],
+      "geometry": { "op": "majorant_envelope", "target": "series_columns", "duration_beats": 8 },
+      "camera": [ { "move": "drift", "at": "bar 37:1", "dur_beats": 8 } ],
+      "audio": [ { "event": "piano_dot", "at": "bar 37:1" } ],
+      "value_pop": { "text": "M / r^n", "source": "verify/ck_demo.py::majorant", "at": "bar 37:1", "dur_beats": 8 },
+      "math_check": "verify/ck_demo.py::U07"
+    },
+    {
+      "id": "U08", "type": "breakthrough", "at": "bar 40:1",
+      "subtitle": [ { "text": "由优级数收敛，得形式解收敛半径为正", "style": "answer", "char_grid": "1/12", "hold_beats": 4, "cjk": true } ],
+      "geometry": { "op": "convergence_disk", "target": "series_columns", "duration_beats": 10 },
+      "camera": [ { "move": "push_in", "at": "bar 40:2", "dur_beats": 1 } ],
+      "audio": [ { "event": "tremolo", "at": "bar 39:1" }, { "event": "thud", "at": "bar 40:2" }, { "event": "elec_hit", "at": "bar 40:2" } ],
+      "shake": { "level": "S3", "lock": "audio_onset" },
+      "value_pop": { "text": "r > 0", "source": "verify/ck_demo.py::radius", "at": "bar 40:2", "dur_beats": 8 },
+      "lock": "audio_onset",
+      "math_check": "verify/ck_demo.py::U08"
+    },
+    {
+      "id": "U09", "type": "answer", "at": "bar 43:1",
+      "subtitle": [ { "text": "形式幂级数在正半径内收敛，给出解析解", "style": "answer", "char_grid": "1/12", "hold_beats": 4, "cjk": true } ],
+      "geometry": { "op": "convergence_disk", "target": "series_columns", "duration_beats": 8 },
+      "camera": [ { "move": "drift", "at": "bar 43:1", "dur_beats": 8 } ],
+      "audio": [ { "event": "sub_pulse", "at": "bar 43:1" } ],
+      "math_check": "verify/ck_demo.py::U09"
+    },
+    {
+      "id": "U10", "type": "tool_intro", "at": "bar 46:1",
+      "subtitle": [ { "text": "系数递推唯一，故解由初始数据唯一确定", "style": "answer", "char_grid": "1/12", "hold_beats": 4, "cjk": true } ],
+      "geometry": { "op": "series_expand", "target": "partial_sums", "duration_beats": 8 },
+      "camera": [ { "move": "pull_back", "at": "bar 45:2", "dur_beats": 2 } ],
+      "audio": [ { "event": "whoosh", "at": "bar 45:2" }, { "event": "key_change", "at": "bar 46:1" } ],
+      "math_check": "verify/ck_demo.py::U10"
+    },
+    {
+      "id": "U11", "type": "answer", "at": "bar 49:1",
+      "subtitle": [ { "text": "结论适用于一类正常形式方程", "style": "answer", "char_grid": "1/12", "hold_beats": 4, "cjk": true } ],
+      "geometry": { "op": "generalization_family", "target": "solution_family", "duration_beats": 8 },
+      "camera": [ { "move": "drift", "at": "bar 49:1", "dur_beats": 8 } ],
+      "value_pop": { "text": "∀ f", "source": "verify/ck_demo.py::general", "at": "bar 49:1", "dur_beats": 8 },
+      "math_check": "verify/ck_demo.py::U11"
+    },
+    {
+      "id": "U12", "type": "breakthrough", "at": "bar 51:2",
+      "subtitle": [ { "text": "以上给出定理证明的主要步骤", "style": "answer", "char_grid": "1/12", "hold_beats": 4, "cjk": true } ],
+      "geometry": { "op": "generalization_family", "target": "solution_family", "duration_beats": 8 },
+      "camera": [ { "move": "push_in", "at": "bar 50:2", "dur_beats": 1 } ],
+      "audio": [ { "event": "tremolo", "at": "bar 49:2" }, { "event": "thud", "at": "bar 50:2" }, { "event": "elec_hit", "at": "bar 50:2" } ],
+      "shake": { "level": "S3", "lock": "audio_onset" },
+      "lock": "audio_onset",
+      "math_check": "verify/ck_demo.py::U12"
+    }
+  ],
+  "stems": [
+    { "id": "s_strings_sustain", "kind": "strings_sustain", "source": "procedural", "bpm": 120, "key_root": "D", "gain_curve": "0.35+0.35*E" },
+    { "id": "s_strings_melody", "kind": "strings_melody", "source": "procedural", "bpm": 120, "key_root": "D", "gain_curve": "0.25*E" },
+    { "id": "s_strings_tremolo", "kind": "strings_tremolo", "source": "procedural", "bpm": 120, "key_root": "D", "gain_curve": "peak_ramp" },
+    { "id": "s_piano_dots", "kind": "piano_dots", "source": "procedural", "bpm": 120, "key_root": "D", "gain_curve": "event" },
+    { "id": "s_elec_sub", "kind": "elec_sub", "source": "procedural", "bpm": 120, "key_root": "D", "gain_curve": "max(0,0.7*E-0.25)" },
+    { "id": "s_elec_pad", "kind": "elec_pad", "source": "procedural", "bpm": 120, "key_root": "D", "gain_curve": "max(0,0.5*E-0.2)" },
+    { "id": "s_elec_hit", "kind": "elec_hit", "source": "procedural", "bpm": 120, "key_root": "D", "gain_curve": "peak_only" },
+    { "id": "s_perc", "kind": "perc", "source": "procedural", "bpm": 120, "key_root": "D", "gain_curve": "max(0,E-0.45)" },
+    { "id": "s_arp", "kind": "arp", "source": "procedural", "bpm": 120, "key_root": "D", "gain_curve": "max(0,E-0.55)" },
+    { "id": "s_sfx", "kind": "sfx", "source": "procedural", "bpm": 120, "key_root": "D", "gain_curve": "event" }
+  ],
+  "assets": {
+    "research": "studio/catalog/refs/ANALYSIS-五参考片-v1.md",
+    "spec": "studio/spec/PROOF-FILM-SPEC-v1.1-amendments.md"
+  },
+  "qc_overrides": {
+    "peaks_expected": [2, 3],
+    "note": "v0.2 结构验证片：两个爆点，中后段元素与配乐递增"
+  }
+}

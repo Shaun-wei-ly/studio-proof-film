@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "studio/schemas/studio.schema.json",
+  "title": "Studio v0.1 contracts",
+  "description": "四份契约：episode / shot+camera / format / catalogEntry / lookToken。实现阶段只做结构校验（runtime/studio.py plan），不引入 jsonschema 依赖。",
+  "$defs": {
+    "vec3": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "camera": {
+      "type": "object",
+      "description": "一个镜头里的机位与运动。语法定义见 grammar/camera.json；本契约只约束字段。",
+      "required": ["move"],
+      "properties": {
+        "move": {
+          "type": "string",
+          "enum": ["static", "push-in", "pull-out", "pan", "tilt", "truck", "pedestal", "orbit", "tracking", "crane", "handheld", "whip-pan", "zoom"],
+          "description": "运镜类型。push-in=推（物理靠近），zoom=变焦（焦距变化），两者观感不同。"
+        },
+        "pos": { "$ref": "#/$defs/vec3" },
+        "from": { "$ref": "#/$defs/vec3" },
+        "to": { "$ref": "#/$defs/vec3" },
+        "target": { "$ref": "#/$defs/vec3" },
+        "target_from": { "$ref": "#/$defs/vec3" },
+        "target_to": { "$ref": "#/$defs/vec3" },
+        "fov": { "type": "number", "description": "垂直视场角（度）。42 接近电影 40mm 的观感。" },
+        "roll": { "type": "number", "description": "荷兰角（度）。" },
+        "radius": { "type": "number", "description": "orbit 半径（世界单位）。" },
+        "height": { "type": "number", "description": "orbit 机位高度。" },
+        "yaw_from": { "type": "number" },
+        "yaw_to": { "type": "number" },
+        "ease": {
+          "type": "string",
+          "enum": ["linear", "inOutCubic", "expoOut", "expoInOut", "quartOut", "spring"],
+          "default": "inOutCubic"
+        },
+        "shake": { "type": "number", "description": "0–1，手持抖动幅度；正常叙事镜头 0.0–0.15。" },
+        "focus": { "type": "number", "description": "预留：对焦距离；Canvas 2D 用景深代理实现。" }
+      },
+      "additionalProperties": true
+    },
+    "shot": {
+      "type": "object",
+      "required": ["id", "t0", "t1", "camera"],
+      "properties": {
+        "id": { "type": "string" },
+        "t0": { "type": "number", "description": "起始秒（含）。" },
+        "t1": { "type": "number", "description": "结束秒（不含）。" },
+        "name": { "type": "string", "description": "如 establish / push-in / orbit，写给人看，也进 HUD。" },
+        "size": { "type": "string", "enum": ["ELS", "LS", "FS", "MS", "MCU", "CU", "ECU", "INSERT"], "description": "景别（可选）。" },
+        "camera": { "$ref": "#/$defs/camera" },
+        "transition": {
+          "type": "object",
+          "description": "本镜头【进入】时的转场；默认 hard cut。",
+          "properties": {
+            "type": { "type": "string", "enum": ["cut", "dissolve", "wipe", "flash", "whip", "match"] },
+            "dur": { "type": "number", "default": 0 }
+          }
+        },
+        "notes": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "layer": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["stars3d", "grid3d", "panels3d", "ring3d", "hud", "post", "text3d", "sprite2d", "rig2d", "archival2d"],
+          "description": "渲染层。sprite2d/rig2d/archival2d 为后续扩展点（角色/骨骼/档案素材）。"
+        },
+        "seed": { "type": "number" },
+        "color": { "type": "string" },
+        "opacity": { "type": "number" },
+        "params": { "type": "object" }
+      },
+      "additionalProperties": true
+    },
+    "episode": {
+      "type": "object",
+      "required": ["id", "canvas", "duration", "shots", "out"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "format": { "type": "string", "description": "对应 library/library.json 的 formats 键，如 lecture / documentary / explainer。" },
+        "canvas": {
+          "type": "object",
+          "required": ["w", "h", "fps"],
+          "properties": { "w": { "type": "integer" }, "h": { "type": "integer" }, "fps": { "type": "integer" } }
+        },
+        "duration": { "type": "number" },
+        "renderer": { "type": "string", "description": "相对 studio 根的渲染页路径。" },
+        "shots": { "type": "array", "items": { "$ref": "#/$defs/shot" } },
+        "layers": { "type": "array", "items": { "$ref": "#/$defs/layer" } },
+        "look": { "type": "object", "description": "逐项取用的 look token 引用（见 library/looks.json），如 {palette:\"instrument-dark\", type:\"serif-cn-en\"}。不是风格包。" },
+        "audio": { "type": "object", "properties": { "src": { "type": "string" }, "gain_db": { "type": "number" } } },
+        "out": {
+          "type": "object",
+          "required": ["dir"],
+          "properties": {
+            "dir": { "type": "string", "description": "相对 studio 根的输出目录。" },
+            "frames": { "type": "string", "default": "frames" },
+            "mp4": { "type": "string" },
+            "qc": { "type": "string", "default": "qc.json" }
+          }
+        },
+        "notes": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "format": {
+      "type": "object",
+      "required": ["name", "purpose"],
+      "properties": {
+        "name": { "type": "string" },
+        "purpose": { "type": "string" },
+        "canvas": { "type": "object" },
+        "duration_target": { "type": "array", "items": { "type": "number" } },
+        "layout_bands": { "type": "array", "items": { "type": "string" }, "description": "如 board-left / stage-right / caption-bottom / hud-top。" },
+        "camera_defaults": { "type": "object" },
+        "caption_rules": { "type": "object" },
+        "qc_profile": { "type": "object", "description": "该格式期望的指标区间；measure.py 用区间做门禁。" }
+      },
+      "additionalProperties": true
+    },
+    "lookToken": {
+      "type": "object",
+      "required": ["group", "id", "desc"],
+      "properties": {
+        "group": { "type": "string", "enum": ["palette", "type", "surface", "bloom", "motion", "camera", "sound"] },
+        "id": { "type": "string" },
+        "desc": { "type": "string" },
+        "values": { "type": "object", "description": "可测量值，如 hex、字号、alpha、缓动名、luma 区间。" },
+        "use_when": { "type": "string" },
+        "avoid_when": { "type": "string" }
+      }
+    },
+    "catalogEntry": {
+      "type": "object",
+      "required": ["id", "title", "source", "type", "provenance", "description", "status"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "source": { "type": "string", "description": "URL 或本地路径。" },
+        "type": { "type": "string", "description": "film / article / benchmark / case-library / ad / own-material。" },
+        "provenance": { "type": "string", "enum": ["official", "community", "benchmark", "own"], "description": "来源性质；community 只做描述与测量，不搬运素材。" },
+        "language": { "type": "string" },
+        "duration_s": { "type": ["number", "null"] },
+        "description": { "type": "string", "description": "2–4 句：它是什么 + 视觉上做了什么。只描述，不写模板。" },
+        "grammar": {
+          "type": "object",
+          "properties": {
+            "camera": { "type": "array", "items": { "type": "string" } },
+            "cuts": { "type": "array", "items": { "type": "string" } },
+            "motion": { "type": "array", "items": { "type": "string" } },
+            "staging": { "type": "array", "items": { "type": "string" } },
+            "character": { "type": "array", "items": { "type": "string" } },
+            "sound": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "measurable": { "type": "object", "description": "已测或待测数字：frame_diff / cuts / luma / hue 等。" },
+        "value": { "type": "string", "description": "对我们哪一层有用。" },
+        "caution": { "type": "string", "description": "版权/搬运/可靠性风险。" },
+        "status": { "type": "string", "enum": ["described", "measured", "archived", "rejected"] },
+        "added": { "type": "string" }
+      },
+      "additionalProperties": true
+    }
+  }
+}

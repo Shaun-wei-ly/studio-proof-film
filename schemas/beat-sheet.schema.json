@@ -1,0 +1,607 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "studio/schemas/beat-sheet.schema.json",
+  "title": "PROOF-FILM beat sheet v1.1（宪法）",
+  "description": "所有模块只读此文件；时间用 bar:beat 表达，由 beatsheet 编译器统一转秒。字段说明见 spec/PROOF-FILM-SPEC-v1.1-amendments.md。",
+  "type": "object",
+  "required": [
+    "meta",
+    "tempo",
+    "energy",
+    "sections",
+    "units",
+    "stems"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": [
+        "title",
+        "duration_s",
+        "fps",
+        "series"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "episode": {
+          "type": "string",
+          "description": "如 EP.01"
+        },
+        "series": {
+          "type": "string",
+          "description": "如 proof-film"
+        },
+        "duration_s": {
+          "type": "number",
+          "minimum": 30,
+          "maximum": 600
+        },
+        "fps": {
+          "type": "integer",
+          "enum": [
+            24,
+            30,
+            60
+          ]
+        },
+        "key_root": {
+          "type": "string",
+          "description": "全片调性根音，如 D"
+        },
+        "author": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "tempo": {
+      "type": "object",
+      "description": "单一主网格：120 BPM；弦乐半速写作（听感 60）。不允许双 tempo map。",
+      "required": [
+        "master_bpm",
+        "bar_s",
+        "strings_feel"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "master_bpm": {
+          "const": 120
+        },
+        "bar_s": {
+          "const": 2.0
+        },
+        "strings_feel": {
+          "const": "half_time"
+        }
+      }
+    },
+    "energy": {
+      "type": "object",
+      "required": [
+        "anchors",
+        "peaks"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "anchors": {
+          "type": "array",
+          "description": "[t_pct, E] 锚点；线性/缓动插值；峰值附近由 peaks 覆盖",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "peaks": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "description": "2–3 个爆点；drop-out 位于 at_pct 前 pre_drop_s 秒（绝对秒，不用百分比）",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "at_pct",
+              "pre_drop_s",
+              "shake_level"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "enum": [
+                  "B1",
+                  "B2",
+                  "B3"
+                ]
+              },
+              "at_pct": {
+                "type": "number",
+                "minimum": 20,
+                "maximum": 95
+              },
+              "pre_drop_s": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 1.0
+              },
+              "shake_level": {
+                "enum": [
+                  "S2",
+                  "S3"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "mapping": {
+          "type": "object",
+          "description": "E(t) → 模块映射覆盖；缺省用 formats/proof-film.json 的 energy_mapping",
+          "additionalProperties": true
+        }
+      }
+    },
+    "sections": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "t",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "enum": [
+              "S0",
+              "S1",
+              "S2",
+              "S3",
+              "S4",
+              "S5"
+            ]
+          },
+          "t": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "[start_pct, end_pct]"
+          },
+          "name": {
+            "type": "string"
+          },
+          "b_role": {
+            "type": "string",
+            "description": "如 档案启封 / 抛题 / 历史 / 打字机 / 证明 / 收束"
+          }
+        }
+      }
+    },
+    "units": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "$ref": "#/$defs/unit"
+      }
+    },
+    "stems": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "$ref": "#/$defs/stem"
+      }
+    },
+    "assets": {
+      "type": "object",
+      "description": "工作台场景、几何模型、字体、纹理等引用",
+      "additionalProperties": true
+    },
+    "qc_overrides": {
+      "type": "object",
+      "description": "对 formats/proof-film.json 里 qc 阈值的局部覆盖（需写明理由）",
+      "additionalProperties": true
+    },
+    "displays": {
+      "type": "array",
+      "description": "fade 大字层：定理名/工具/概念/公式/历史/收尾；与逐字字幕分开",
+      "items": {
+        "type": "object",
+        "required": [
+          "text",
+          "style",
+          "at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "style": {
+            "enum": [
+              "theorem",
+              "statement",
+              "tool",
+              "concept",
+              "formula",
+              "history",
+              "quote",
+              "close"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "pattern": "^bar [0-9]+:[0-9]+(\\.[0-9]+)?$"
+          },
+          "in_s": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 2.0
+          },
+          "out_s": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 2.0
+          },
+          "dur_s": {
+            "type": "number",
+            "minimum": 1.0,
+            "maximum": 8.0,
+            "default": 4.0
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "unit": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "at",
+        "subtitle",
+        "geometry"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^U[0-9]{2}$"
+        },
+        "type": {
+          "enum": [
+            "question",
+            "answer",
+            "tool_intro",
+            "breakthrough",
+            "summary",
+            "history"
+          ]
+        },
+        "at": {
+          "type": "string",
+          "pattern": "^bar [0-9]+:[0-9]+(\\.[0-9]+)?$",
+          "description": "如 bar 41:1；编译器转秒：t=(bar-1)*bar_s+(beat-1)*0.5+(sub*0.5)"
+        },
+        "cut": {
+          "type": "boolean",
+          "default": false,
+          "description": "唯一允许硬切的位置；S4 内 ≤2"
+        },
+        "label": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/subtitleLine"
+          }
+        },
+        "geometry": {
+          "$ref": "#/$defs/geometry"
+        },
+        "camera": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cameraEvent"
+          }
+        },
+        "audio": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/audioEvent"
+          }
+        },
+        "shake": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/shake"
+            }
+          ]
+        },
+        "value_pop": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/valuePop"
+            }
+          ]
+        },
+        "lock": {
+          "enum": [
+            "audio_onset",
+            null
+          ]
+        },
+        "math_check": {
+          "type": "string",
+          "description": "verify 脚本 id（如 verify/ck_majorant.py::unit_u03）；error 级门禁"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "subtitleLine": {
+      "type": "object",
+      "required": [
+        "text",
+        "style",
+        "char_grid"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "style": {
+          "enum": [
+            "question",
+            "answer",
+            "label",
+            "quote"
+          ]
+        },
+        "char_grid": {
+          "enum": [
+            "1/4",
+            "1/8",
+            "1/12",
+            "1/16",
+            "1/32"
+          ]
+        },
+        "hold_beats": {
+          "type": "integer",
+          "minimum": 4,
+          "maximum": 8,
+          "default": 4
+        },
+        "cjk": {
+          "type": "boolean",
+          "default": true
+        },
+        "char_count": {
+          "type": "integer",
+          "description": "CJK 字数；lint 用它算字速率"
+        }
+      }
+    },
+    "geometry": {
+      "type": "object",
+      "required": [
+        "op"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "enum": [
+            "coordinate_twist",
+            "term_move",
+            "series_expand",
+            "majorant_envelope",
+            "convergence_disk",
+            "inequality_band",
+            "generalization_family",
+            "none"
+          ]
+        },
+        "target": {
+          "type": "string"
+        },
+        "duration_beats": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "cameraEvent": {
+      "type": "object",
+      "required": [
+        "move",
+        "at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "move": {
+          "enum": [
+            "drift",
+            "dolly_slow",
+            "pan",
+            "push_in",
+            "pull_back",
+            "orbit",
+            "rack_focus",
+            "shake"
+          ]
+        },
+        "at": {
+          "type": "string",
+          "pattern": "^bar [0-9]+:[0-9]+(\\.[0-9]+)?$"
+        },
+        "dur_beats": {
+          "type": "number"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "audioEvent": {
+      "type": "object",
+      "required": [
+        "event",
+        "at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "enum": [
+            "whoosh",
+            "thud",
+            "elec_hit",
+            "key_change",
+            "piano_dot",
+            "typewriter",
+            "paper",
+            "sub_pulse",
+            "tremolo"
+          ]
+        },
+        "at": {
+          "type": "string",
+          "pattern": "^bar [0-9]+:[0-9]+(\\.[0-9]+)?$"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "shake": {
+      "type": "object",
+      "required": [
+        "level",
+        "lock"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "enum": [
+            "S1",
+            "S2",
+            "S3"
+          ]
+        },
+        "dur_s": {
+          "type": "number",
+          "description": "缺省按级别：S1 0.15 / S2 0.25 / S3 0.40"
+        },
+        "lock": {
+          "const": "audio_onset"
+        }
+      }
+    },
+    "valuePop": {
+      "type": "object",
+      "required": [
+        "text",
+        "source"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "如 |a_n| ≤ C/r^n"
+        },
+        "source": {
+          "type": "string",
+          "description": "math_check id 或数据文件路径；数字必须可追溯"
+        },
+        "at": {
+          "type": "string",
+          "pattern": "^bar [0-9]+:[0-9]+(\\.[0-9]+)?$"
+        },
+        "dur_beats": {
+          "type": "number",
+          "description": "弹出后停驻时长"
+        }
+      }
+    },
+    "stem": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "source"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "strings_sustain",
+            "strings_melody",
+            "strings_tremolo",
+            "piano_dots",
+            "elec_sub",
+            "elec_pad",
+            "elec_hit",
+            "perc",
+            "arp",
+            "sfx"
+          ]
+        },
+        "source": {
+          "enum": [
+            "procedural",
+            "licensed",
+            "ai"
+          ]
+        },
+        "bpm": {
+          "type": "number"
+        },
+        "key_root": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "gain_curve": {
+          "type": "string",
+          "description": "读 E(t) 的映射，如 '0.35+0.35*E'；缺省用 format 的 energy_mapping"
+        }
+      }
+    }
+  }
+}

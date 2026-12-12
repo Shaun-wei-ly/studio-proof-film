@@ -1,0 +1,55 @@
+{
+  "note": "历史断言核验登记。status: verified=已核到原始/权威来源；secondary=二手来源一致但未查原件；needs-primary=需查原始文献；rejected=不可用。未 verified 的断言不进片。",
+  "updated": "2026-12-10",
+  "claims": [
+    {
+      "id": "CK-STATEMENT",
+      "claim": "Cauchy–Kovalevskaya 定理：对正常形式的解析方程组，给定解析初始数据，存在唯一解析解。",
+      "status": "verified",
+      "basis": "标准教科书结论（如 Evans, PDE; Hörmander, Analysis of Linear PDE I）",
+      "note": "措辞按'局部解析解'表述，不写全局"
+    },
+    {
+      "id": "CAUCHY-1842",
+      "claim": "Cauchy 于 1842 年给出单方程（或一阶方程组）情形的解析解存在性结果，方法基于幂级数系数估计（优级数/极限计算）。",
+      "status": "needs-primary",
+      "basis": "二手文献一致，但未查 1842 年原刊",
+      "to_find": "Cauchy, Mémoire sur l'emploi du calcul des limites dans l'intégration des équations aux dérivées partielles（题名/年份需核）；Gallica/BnF 或 Oeuvres complètes (1882–1974) 中查"
+    },
+    {
+      "id": "WEIERSTRASS-LECTURES",
+      "claim": "1860–1870 年代 Weierstrass 在柏林讲授解析函数与幂级数理论；Kovalevskaya 于 1870–1874 年间随其学习。",
+      "status": "secondary",
+      "basis": "Kovalevskaya 传记与数学史文献一致",
+      "to_find": "Weierstrass 讲义/课程目录；Kovalevskaya 致 Mittag-Leffler 书信"
+    },
+    {
+      "id": "KOVALEVSKAYA-1874",
+      "claim": "Kovalevskaya 于 1874 年在哥廷根提交论文，将 Cauchy 的单方程结果推广到方程组，并明确正常形式条件。",
+      "status": "secondary",
+      "basis": "常见数学史叙述；论文题名常引作 Zur Theorie der partiellen Differentialgleichungen",
+      "to_find": "哥廷根大学档案/GDZ 或 Acta Mathematica 相关卷；论文题名页"
+    },
+    {
+      "id": "NORMAL-FORM",
+      "claim": "定理要求方程已解出最高阶时间导数（正常形式）；该条件是定理成立的必要形式限制。",
+      "status": "verified",
+      "basis": "标准教科书结论"
+    },
+    {
+      "id": "BRIOT-BOUQUET",
+      "claim": "Briot 与 Bouquet 于 1856 年研究常微分方程奇点附近的解析解；属于 19 世纪解析方程理论的一部分。",
+      "status": "secondary",
+      "basis": "数学史文献一致；具体年份/标题待核",
+      "to_find": "Briot & Bouquet, Journal de l'École Polytechnique (1856)"
+    },
+    {
+      "id": "KOVALEVSKAYA-POSITION",
+      "claim": "Kovalevskaya 于 1884 年起在斯德哥尔摩大学任职（欧洲首位女性数学教授的最早表述需核准）。",
+      "status": "needs-primary",
+      "basis": "二手来源年份不一致（1883/1884/1889）",
+      "to_find": "斯德哥尔摩大学档案；Mittag-Leffler 记录",
+      "note": "如不必要可不进开场字幕"
+    }
+  ]
+}

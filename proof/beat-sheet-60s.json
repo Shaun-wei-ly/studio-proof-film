@@ -1,0 +1,169 @@
+{
+  "meta": {
+    "title": "Cauchy–Kovalevskaya 定理 · 60 秒验证片",
+    "episode": "EP.00",
+    "series": "proof-film",
+    "duration_s": 60,
+    "fps": 30,
+    "key_root": "D",
+    "author": "bx + agent",
+    "version": "0.1",
+    "notes": "验证音画共振用；史实细节（Cauchy 1842 / Kovalevskaya 1874 / normal form）待核验后再进正式片"
+  },
+  "tempo": { "master_bpm": 120, "bar_s": 2.0, "strings_feel": "half_time" },
+  "energy": {
+    "anchors": [
+      [0, 0.05], [5, 0.15], [10, 0.22], [17, 0.30], [25, 0.35], [30, 0.40],
+      [40, 0.50], [55, 0.55], [64.5, 0.55], [65.0, 0.08], [66.5, 0.08],
+      [66.7, 0.95], [70, 0.60], [78, 0.45], [86.7, 0.32], [89, 0.18],
+      [91, 0.55], [95, 0.20], [100, 0.05]
+    ],
+    "peaks": [
+      { "id": "B1", "at_pct": 66.7, "pre_drop_s": 0.8, "shake_level": "S3", "note": "收敛半径为正：形式解变成真解" }
+    ]
+  },
+  "sections": [
+    { "id": "S0", "t": [0.0, 6.67], "name": "档案启封", "b_role": "黑场微光 → 工作台冷开场" },
+    { "id": "S1", "t": [6.67, 20.0], "name": "抛出难题", "b_role": "手稿被点亮，逐字抛出难题与历史" },
+    { "id": "S3", "t": [20.0, 33.33], "name": "基础清单", "b_role": "居中单栏，逐字敲出工具清单" },
+    { "id": "S4", "t": [33.33, 86.67], "name": "证明展开", "b_role": "逐段拆解 + 几何 + 爆点" },
+    { "id": "S5", "t": [86.67, 100.0], "name": "收束", "b_role": "拉远回到工作台，回环" }
+  ],
+  "units": [
+    {
+      "id": "U00",
+      "type": "history",
+      "at": "bar 2:1",
+      "subtitle": [
+        { "text": "（数学难题）", "style": "label", "char_grid": "1/8", "hold_beats": 4, "cjk": true }
+      ],
+      "geometry": { "op": "none" },
+      "notes": "S0/S1 交界处：先给题目标签，不解释"
+    },
+    {
+      "id": "U01",
+      "type": "history",
+      "at": "bar 5:1",
+      "subtitle": [
+        { "text": "柯西—柯瓦列夫斯卡娅", "style": "label", "char_grid": "1/8", "hold_beats": 4, "cjk": true }
+      ],
+      "geometry": { "op": "coordinate_twist", "target": "paper", "duration_beats": 4 },
+      "camera": [ { "move": "rack_focus", "at": "bar 4:1", "dur_beats": 2 } ],
+      "audio": [ { "event": "paper", "at": "bar 5:1" } ],
+      "math_check": "verify/ck_demo.py::U01"
+    },
+    {
+      "id": "U02",
+      "type": "summary",
+      "at": "bar 7:1",
+      "subtitle": [
+        { "text": "需要的工具", "style": "label", "char_grid": "1/8", "hold_beats": 4, "cjk": true },
+        { "text": "优级数 与 形式幂级数", "style": "label", "char_grid": "1/8", "hold_beats": 4, "cjk": true }
+      ],
+      "geometry": { "op": "none" },
+      "camera": [ { "move": "drift", "at": "bar 7:1", "dur_beats": 16 } ],
+      "math_check": "verify/ck_demo.py::U02"
+    },
+    {
+      "id": "U03",
+      "type": "tool_intro",
+      "at": "bar 11:1",
+      "subtitle": [
+        { "text": "需要一个更大的级数，", "style": "answer", "char_grid": "1/8", "hold_beats": 4, "cjk": true },
+        { "text": "把每一项都压住。", "style": "answer", "char_grid": "1/8", "hold_beats": 4, "cjk": true }
+      ],
+      "geometry": { "op": "majorant_envelope", "target": "series_columns", "duration_beats": 8 },
+      "camera": [ { "move": "pull_back", "at": "bar 10:1", "dur_beats": 2 } ],
+      "audio": [
+        { "event": "whoosh", "at": "bar 11:1" },
+        { "event": "key_change", "at": "bar 12:1" },
+        { "event": "sub_pulse", "at": "bar 11:1" }
+      ],
+      "math_check": "verify/ck_demo.py::U03"
+    },
+    {
+      "id": "U04",
+      "type": "answer",
+      "at": "bar 15:1",
+      "subtitle": [
+        { "text": "形式解要变成真解，", "style": "question", "char_grid": "1/8", "hold_beats": 4, "cjk": true }
+      ],
+      "geometry": { "op": "series_expand", "target": "partial_sums", "duration_beats": 8 },
+      "camera": [ { "move": "drift", "at": "bar 15:1", "dur_beats": 8 } ],
+      "audio": [ { "event": "piano_dot", "at": "bar 15:1" } ],
+      "math_check": "verify/ck_demo.py::U04"
+    },
+    {
+      "id": "U05",
+      "type": "breakthrough",
+      "at": "bar 19:1",
+      "subtitle": [
+        { "text": "只差一个正收敛半径。", "style": "answer", "char_grid": "1/8", "hold_beats": 4, "cjk": true }
+      ],
+      "geometry": { "op": "convergence_disk", "target": "series_columns", "duration_beats": 10 },
+      "camera": [ { "move": "push_in", "at": "bar 21:1", "dur_beats": 1 } ],
+      "audio": [
+        { "event": "tremolo", "at": "bar 18:1" },
+        { "event": "thud", "at": "bar 21:1" },
+        { "event": "elec_hit", "at": "bar 21:1" }
+      ],
+      "shake": { "level": "S3", "lock": "audio_onset" },
+      "value_pop": { "text": "r > 0", "source": "verify/ck_demo.py::majorant", "at": "bar 21:1", "dur_beats": 8 },
+      "lock": "audio_onset",
+      "math_check": "verify/ck_demo.py::U05"
+    },
+    {
+      "id": "U06",
+      "type": "summary",
+      "at": "bar 22:1",
+      "subtitle": [
+        { "text": "形式的东西，突然活了。", "style": "answer", "char_grid": "1/8", "hold_beats": 4, "cjk": true }
+      ],
+      "geometry": { "op": "generalization_family", "target": "solution_family", "duration_beats": 8 },
+      "camera": [ { "move": "drift", "at": "bar 22:1", "dur_beats": 8 } ],
+      "audio": [ { "event": "sub_pulse", "at": "bar 22:1" } ],
+      "math_check": "verify/ck_demo.py::U06"
+    },
+    {
+      "id": "U07",
+      "type": "summary",
+      "at": "bar 24:2",
+      "subtitle": [
+        { "text": "解析方程，在原点附近总有解。", "style": "answer", "char_grid": "1/8", "hold_beats": 4, "cjk": true }
+      ],
+      "geometry": { "op": "generalization_family", "target": "solution_family", "duration_beats": 8 },
+      "camera": [ { "move": "drift", "at": "bar 24:1", "dur_beats": 8 } ],
+      "math_check": "verify/ck_demo.py::U07"
+    },
+    {
+      "id": "U08",
+      "type": "summary",
+      "at": "bar 27:1",
+      "subtitle": [
+        { "text": "这不是技巧，", "style": "answer", "char_grid": "1/8", "hold_beats": 4, "cjk": true },
+        { "text": "是一条定理。", "style": "quote", "char_grid": "1/8", "hold_beats": 6, "cjk": true }
+      ],
+      "geometry": { "op": "generalization_family", "target": "solution_family", "duration_beats": 8 },
+      "camera": [ { "move": "pull_back", "at": "bar 27:1", "dur_beats": 8 } ],
+      "math_check": "verify/ck_demo.py::U08"
+    }
+  ],
+  "stems": [
+    { "id": "s_strings_sustain", "kind": "strings_sustain", "source": "procedural", "bpm": 120, "key_root": "D", "gain_curve": "0.35+0.35*E" },
+    { "id": "s_strings_melody", "kind": "strings_melody", "source": "procedural", "bpm": 120, "key_root": "D", "gain_curve": "0.25*E" },
+    { "id": "s_strings_tremolo", "kind": "strings_tremolo", "source": "procedural", "bpm": 120, "key_root": "D", "gain_curve": "peak_ramp" },
+    { "id": "s_piano_dots", "kind": "piano_dots", "source": "procedural", "bpm": 120, "key_root": "D", "gain_curve": "event" },
+    { "id": "s_elec_sub", "kind": "elec_sub", "source": "procedural", "bpm": 120, "key_root": "D", "gain_curve": "max(0,0.7*E-0.25)" },
+    { "id": "s_elec_pad", "kind": "elec_pad", "source": "procedural", "bpm": 120, "key_root": "D", "gain_curve": "max(0,0.5*E-0.2)" },
+    { "id": "s_elec_hit", "kind": "elec_hit", "source": "procedural", "bpm": 120, "key_root": "D", "gain_curve": "peak_only" },
+    { "id": "s_sfx", "kind": "sfx", "source": "procedural", "bpm": 120, "key_root": "D", "gain_curve": "event" }
+  ],
+  "assets": {
+    "research": "studio/catalog/refs/ANALYSIS-五参考片-v1.md",
+    "spec": "studio/spec/PROOF-FILM-SPEC-v1.1-amendments.md"
+  },
+  "qc_overrides": {
+    "peaks_expected": [1, 2],
+    "note": "60s 验证片按 spec §11 只放 1 个爆点；R14 对 <120s 的片放宽为 1–2"
+  }
+}

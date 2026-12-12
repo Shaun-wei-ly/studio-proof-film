@@ -1,0 +1,377 @@
+{
+  "math1": {
+    "name": "屏幕录制 2026-12-09 212936.mp4",
+    "duration_s": 104.64,
+    "audio": {
+      "rms_db_mean": -23.0,
+      "rms_db_max": -16.7,
+      "rms_db_min": -58.3,
+      "centroid_hz_mean": 281.0,
+      "bands_mean": {
+        "low<200": 0.763,
+        "mid200_1500": 0.202,
+        "high1500_6000": 0.031,
+        "veryhigh>6000": 0.004
+      },
+      "bpm_est": 172.3,
+      "onset_count": 91,
+      "onset_per_s": 0.87,
+      "onset_times_head": [
+        0.28,
+        0.63,
+        0.98,
+        2.04,
+        2.39,
+        2.74,
+        3.09,
+        3.81,
+        4.16,
+        4.5,
+        5.57,
+        5.92,
+        6.27,
+        7.69,
+        8.03,
+        9.1,
+        9.45,
+        9.8,
+        10.15,
+        10.87
+      ]
+    },
+    "visual": {
+      "fps1_frames": 105,
+      "frame_diff_1fps_mean": 8.16,
+      "frame_diff_1fps_max": 24.95,
+      "luma_mean": 14.2
+    },
+    "sync": {
+      "corr_rms_vs_framediff": -0.01,
+      "corr_onset_vs_framediff": -0.09
+    },
+    "rms_db_by_decile": [
+      -19.8,
+      -20.1,
+      -20.2,
+      -20.4,
+      -22.4,
+      -27.1,
+      -20.3,
+      -21.2,
+      -20.9,
+      -22.4
+    ],
+    "frame_diff_by_decile": [
+      8.01,
+      7.05,
+      6.76,
+      9.07,
+      11.12,
+      7.47,
+      6.81,
+      6.46,
+      7.67,
+      10.93
+    ]
+  },
+  "math2": {
+    "name": "屏幕录制 2026-12-09 213240.mp4",
+    "duration_s": 133.4,
+    "audio": {
+      "rms_db_mean": -23.3,
+      "rms_db_max": -16.6,
+      "rms_db_min": -58.5,
+      "centroid_hz_mean": 310.0,
+      "bands_mean": {
+        "low<200": 0.729,
+        "mid200_1500": 0.235,
+        "high1500_6000": 0.03,
+        "veryhigh>6000": 0.006
+      },
+      "bpm_est": 172.3,
+      "onset_count": 115,
+      "onset_per_s": 0.86,
+      "onset_times_head": [
+        3.99,
+        6.11,
+        8.22,
+        12.38,
+        14.4,
+        16.6,
+        16.7,
+        21.99,
+        22.34,
+        22.69,
+        23.75,
+        24.1,
+        24.45,
+        25.17,
+        25.52,
+        25.87,
+        27.28,
+        27.63,
+        29.93,
+        30.81
+      ]
+    },
+    "visual": {
+      "fps1_frames": 133,
+      "frame_diff_1fps_mean": 8.72,
+      "frame_diff_1fps_max": 44.91,
+      "luma_mean": 30.4
+    },
+    "sync": {
+      "corr_rms_vs_framediff": 0.07,
+      "corr_onset_vs_framediff": -0.0
+    },
+    "rms_db_by_decile": [
+      -22.7,
+      -21.9,
+      -21.3,
+      -20.0,
+      -20.2,
+      -20.4,
+      -26.8,
+      -20.8,
+      -21.0,
+      -20.8
+    ],
+    "frame_diff_by_decile": [
+      12.58,
+      5.81,
+      9.04,
+      10.53,
+      11.14,
+      9.8,
+      6.29,
+      8.55,
+      5.57,
+      7.76
+    ]
+  },
+  "math3": {
+    "name": "屏幕录制 2026-12-09 213500.mp4",
+    "duration_s": 105.77,
+    "audio": {
+      "rms_db_mean": -22.9,
+      "rms_db_max": -16.7,
+      "rms_db_min": -57.8,
+      "centroid_hz_mean": 280.0,
+      "bands_mean": {
+        "low<200": 0.764,
+        "mid200_1500": 0.201,
+        "high1500_6000": 0.031,
+        "veryhigh>6000": 0.004
+      },
+      "bpm_est": 172.3,
+      "onset_count": 92,
+      "onset_per_s": 0.87,
+      "onset_times_head": [
+        1.0,
+        1.35,
+        2.41,
+        2.76,
+        3.11,
+        4.18,
+        4.53,
+        4.88,
+        5.22,
+        5.94,
+        6.29,
+        6.64,
+        6.99,
+        8.06,
+        8.41,
+        9.82,
+        10.17,
+        10.52,
+        10.7,
+        11.59
+      ]
+    },
+    "visual": {
+      "fps1_frames": 106,
+      "frame_diff_1fps_mean": 9.42,
+      "frame_diff_1fps_max": 39.37,
+      "luma_mean": 21.5
+    },
+    "sync": {
+      "corr_rms_vs_framediff": -0.0,
+      "corr_onset_vs_framediff": 0.07
+    },
+    "rms_db_by_decile": [
+      -19.9,
+      -20.1,
+      -20.1,
+      -20.4,
+      -21.8,
+      -27.5,
+      -20.5,
+      -21.2,
+      -20.9,
+      -22.2
+    ],
+    "frame_diff_by_decile": [
+      15.89,
+      11.99,
+      9.3,
+      8.28,
+      12.35,
+      8.81,
+      7.33,
+      6.63,
+      6.38,
+      7.61
+    ]
+  },
+  "stock1": {
+    "name": "屏幕录制 2026-12-09 213725.mp4",
+    "duration_s": 96.57,
+    "audio": {
+      "rms_db_mean": -26.1,
+      "rms_db_max": -17.4,
+      "rms_db_min": -70.1,
+      "centroid_hz_mean": 276.0,
+      "bands_mean": {
+        "low<200": 0.777,
+        "mid200_1500": 0.187,
+        "high1500_6000": 0.03,
+        "veryhigh>6000": 0.005
+      },
+      "bpm_est": 129.2,
+      "onset_count": 79,
+      "onset_per_s": 0.82,
+      "onset_times_head": [
+        1.63,
+        7.15,
+        10.87,
+        14.33,
+        14.56,
+        18.25,
+        20.09,
+        21.71,
+        23.78,
+        25.17,
+        25.4,
+        25.63,
+        27.47,
+        28.17,
+        29.09,
+        29.33,
+        30.7,
+        31.16,
+        32.07,
+        32.79
+      ]
+    },
+    "visual": {
+      "fps1_frames": 97,
+      "frame_diff_1fps_mean": 4.34,
+      "frame_diff_1fps_max": 26.89,
+      "luma_mean": 7.6
+    },
+    "sync": {
+      "corr_rms_vs_framediff": 0.11,
+      "corr_onset_vs_framediff": 0.21
+    },
+    "rms_db_by_decile": [
+      -26.7,
+      -23.9,
+      -24.1,
+      -23.8,
+      -23.7,
+      -23.9,
+      -22.9,
+      -22.9,
+      -23.7,
+      -25.1
+    ],
+    "frame_diff_by_decile": [
+      4.77,
+      3.3,
+      2.51,
+      3.04,
+      4.0,
+      6.3,
+      9.52,
+      4.03,
+      3.31,
+      2.6
+    ]
+  },
+  "stock2": {
+    "name": "屏幕录制 2026-12-09 215136.mp4",
+    "duration_s": 429.17,
+    "audio": {
+      "rms_db_mean": -26.0,
+      "rms_db_max": -17.1,
+      "rms_db_min": -120.0,
+      "centroid_hz_mean": 164.0,
+      "bands_mean": {
+        "low<200": 0.883,
+        "mid200_1500": 0.089,
+        "high1500_6000": 0.015,
+        "veryhigh>6000": 0.002
+      },
+      "bpm_est": 129.2,
+      "onset_count": 359,
+      "onset_per_s": 0.84,
+      "onset_times_head": [
+        0.21,
+        0.67,
+        1.16,
+        1.63,
+        2.58,
+        3.07,
+        4.02,
+        10.66,
+        16.37,
+        18.27,
+        19.69,
+        20.18,
+        23.99,
+        24.45,
+        25.89,
+        26.61,
+        27.31,
+        27.79,
+        28.75,
+        39.22
+      ]
+    },
+    "visual": {
+      "fps1_frames": 429,
+      "frame_diff_1fps_mean": 5.62,
+      "frame_diff_1fps_max": 18.78,
+      "luma_mean": 10.3
+    },
+    "sync": {
+      "corr_rms_vs_framediff": 0.28,
+      "corr_onset_vs_framediff": 0.17
+    },
+    "rms_db_by_decile": [
+      -24.0,
+      -23.2,
+      -22.2,
+      -23.7,
+      -23.9,
+      -22.9,
+      -22.8,
+      -22.4,
+      -22.5,
+      -24.1
+    ],
+    "frame_diff_by_decile": [
+      4.87,
+      5.51,
+      5.62,
+      5.62,
+      5.73,
+      5.54,
+      5.52,
+      6.03,
+      5.42,
+      6.3
+    ]
+  }
+}

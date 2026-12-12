@@ -1,0 +1,236 @@
+{
+  "meta": {
+    "title": "PROOF-FILM · 开场 v0.3（C-K 定理 · 多幕陈述与历史背景）",
+    "duration_s": 95,
+    "fps": 30,
+    "series": "proof-film",
+    "version": "0.3",
+    "notes": "历史文献使用占位/重排卡；肖像中 Kovalevskaya 为用户提供，Weierstrass/Cauchy 为 candidate（待核出处）"
+  },
+  "sections": [
+    {
+      "id": "S0",
+      "t0": 0.0,
+      "t1": 8.0,
+      "name": "冷开场"
+    },
+    {
+      "id": "I1",
+      "t0": 8.0,
+      "t1": 32.0,
+      "name": "定理陈述"
+    },
+    {
+      "id": "I2",
+      "t0": 32.0,
+      "t1": 68.0,
+      "name": "历史背景"
+    },
+    {
+      "id": "I3",
+      "t0": 68.0,
+      "t1": 75.0,
+      "name": "引出命题"
+    },
+    {
+      "id": "P",
+      "t0": 75.0,
+      "t1": 95.0,
+      "name": "命题陈列（打字机）"
+    }
+  ],
+  "displays": [
+    {
+      "t0": 8.6,
+      "dur": 3.6,
+      "style": "statement",
+      "text": "设 Ω ⊂ R^{n+1} 为开集，F 为解析函数。考虑一阶偏微分方程组"
+    },
+    {
+      "t0": 12.4,
+      "dur": 3.2,
+      "style": "formula",
+      "text": "∂u/∂t = F(t, x, u, ∂u/∂x)"
+    },
+    {
+      "t0": 16.0,
+      "dur": 4.2,
+      "style": "statement",
+      "text": "若 F 与初始数据 u(t0, x) = φ(x) 均在相应邻域内解析，则存在唯一的解析解"
+    },
+    {
+      "t0": 20.6,
+      "dur": 3.6,
+      "style": "theorem",
+      "text": "Cauchy–Kovalevskaya 定理（局部形式）"
+    },
+    {
+      "t0": 24.6,
+      "dur": 3.8,
+      "style": "statement",
+      "text": "定理要求方程已解出最高阶时间导数；该形式条件称为正常形式（normal form）"
+    },
+    {
+      "t0": 28.8,
+      "dur": 3.6,
+      "style": "statement",
+      "text": "证明使用优级数：构造系数逐项更大的收敛幂级数，控制形式解的每一项"
+    },
+    {
+      "t0": 33.0,
+      "dur": 5.2,
+      "style": "history",
+      "text": "1842 年，Cauchy 讨论一阶偏微分方程组的解析解问题；他使用幂级数展开与极限计算，对系数作逐项估计。"
+    },
+    {
+      "t0": 39.6,
+      "dur": 5.0,
+      "style": "history",
+      "text": "1856 年，Briot 与 Bouquet 研究常微分方程在奇点附近的解析解。"
+    },
+    {
+      "t0": 46.0,
+      "dur": 5.6,
+      "style": "history",
+      "text": "1860 年代，Weierstrass 在柏林讲授解析函数论；Kovalevskaya 于 1870 年前往柏林随其学习。"
+    },
+    {
+      "t0": 52.6,
+      "dur": 5.6,
+      "style": "history",
+      "text": "1874 年，Kovalevskaya 在哥廷根提交论文，将 Cauchy 的单方程结果推广到方程组，并明确写出正常形式条件。"
+    },
+    {
+      "t0": 58.8,
+      "dur": 4.8,
+      "style": "statement",
+      "text": "该定理是局部的：解仅在初始点附近存在；收敛半径由优级数估计给出。"
+    },
+    {
+      "t0": 63.8,
+      "dur": 4.0,
+      "style": "history",
+      "text": "19 世纪解析偏微分方程理论的三条线索：Cauchy 的系数估计、Weierstrass 的幂级数理论、Kovalevskaya 的方程组推广。"
+    },
+    {
+      "t0": 68.8,
+      "dur": 3.6,
+      "style": "theorem",
+      "text": "本片命题：若 F 与 φ 解析且方程处于正常形式，则形式幂级数解收敛，并给出唯一解析解"
+    },
+    {
+      "t0": 72.4,
+      "dur": 2.6,
+      "style": "statement",
+      "text": "证明分四步：形式解构造、系数递推、优级数估计、收敛性与唯一性"
+    }
+  ],
+  "photos": [
+    {
+      "t0": 33.6,
+      "dur": 61.4,
+      "asset": "cauchy",
+      "label": "CAUCHY · 1789–1857",
+      "kind": "portrait"
+    },
+    {
+      "t0": 40.2,
+      "dur": 28.0,
+      "asset": "placeholder",
+      "label": "ARCHIVAL DOCUMENT · PLACEHOLDER",
+      "kind": "document"
+    },
+    {
+      "t0": 46.6,
+      "dur": 48.4,
+      "asset": "weierstrass",
+      "label": "WEIERSTRASS · 1815–1897",
+      "kind": "portrait"
+    },
+    {
+      "t0": 53.2,
+      "dur": 41.8,
+      "asset": "kovalevskaya_hi",
+      "label": "KOVALEVSKAYA · 1850–1891",
+      "kind": "portrait"
+    },
+    {
+      "t0": 59.4,
+      "dur": 10.0,
+      "asset": "extract",
+      "label": "文献摘录·重排（非扫描件）",
+      "kind": "extract"
+    },
+    {
+      "t0": 64.4,
+      "dur": 6.0,
+      "asset": "timeline",
+      "label": "1842 — 1856 — 1874",
+      "kind": "timeline"
+    }
+  ],
+  "units": [
+    {
+      "id": "P1",
+      "t0": 76.0,
+      "lines": [
+        {
+          "text": "命题 1（局部形式）",
+          "style": "heading",
+          "grid": "1/12",
+          "hold_s": 0.6
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "t0": 78.0,
+      "lines": [
+        {
+          "text": "设 F 在 (t0,x0,u0) 邻域解析，φ 在 x0 邻域解析。",
+          "style": "body",
+          "grid": "1/12",
+          "hold_s": 0.6
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "t0": 84.0,
+      "lines": [
+        {
+          "text": "方程处于正常形式时，存在唯一解析解 u。",
+          "style": "body",
+          "grid": "1/12",
+          "hold_s": 0.6
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "t0": 88.5,
+      "lines": [
+        {
+          "text": "工具：解析函数、形式幂级数、优级数、Cauchy 估计。",
+          "style": "body",
+          "grid": "1/12",
+          "hold_s": 0.6
+        }
+      ]
+    }
+  ],
+  "audio": {
+    "suspension": [
+      74.2,
+      75.2
+    ],
+    "typewriter_start": 75.6,
+    "sections_energy": {
+      "S0": 0.12,
+      "I1": 0.22,
+      "I2": 0.28,
+      "I3": 0.35,
+      "P": 0.3
+    }
+  }
+}

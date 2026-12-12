@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>proof-film · opening v0.3</title>
+<style>html,body{margin:0;padding:0;background:#000;overflow:hidden}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<script>
+"use strict";
+/* 开场 v0.3：S0 冷开场 / I1 定理陈述 / I2 历史背景（照片逐张落下） / I3 引出命题 / P 打字机命题
+   数据：proof/opening-v0.3/opening.json（绝对秒）
+   window.loadEpisode(json) / window.renderAt(t) / __ready */
+const CV=document.getElementById("cv"),CX=CV.getContext("2d");
+const W=1280,H=720;CV.width=W;CV.height=H;
+let C=null,T=0,readyCount=0;
+const IMG={};
+const SRC={
+  kovalevskaya_hi:"../../proof/assets/archive/kovalevskaya_hi.jpg",
+  weierstrass:"../../proof/assets/archive/weierstrass.jpg",
+  cauchy:"../../proof/assets/archive/cauchy.jpg"
+};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const easeIO=t=>{t=clamp(t,0,1);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;};
+const easeOut=t=>1-Math.pow(1-clamp(t,0,1),3);
+function rng(seed){let a=seed>>>0;return function(){a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=(t+Math.imul(t^t>>>7,61|t))^t;return((t^t>>>14)>>>0)/4294967296;};}
+const noise=(t,s)=>Math.sin(t*1.7+s)*0.5+Math.sin(t*3.1+s*2.1)*0.3+Math.sin(t*7.3+s*3.7)*0.2;
+
+/* 生成占位/摘录/时间线卡 */
+function makeCanvas(w,h,draw){const c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"),w,h);return c;}
+function placeholderDoc(){
+  return makeCanvas(300,400,(g,w,h)=>{
+    g.fillStyle="#e2d6bd";g.fillRect(0,0,w,h);
+    g.strokeStyle="rgba(90,70,45,0.25)";g.lineWidth=1;
+    for(let y=44;y<h-30;y+=15){g.beginPath();g.moveTo(26,y);g.lineTo(w-26,y);g.stroke();}
+    g.strokeStyle="rgba(120,50,40,0.45)";g.lineWidth=2;g.strokeRect(22,22,w-44,h-44);
+    g.fillStyle="rgba(120,50,40,0.55)";g.font="10px Consolas,monospace";g.fillText("ARCHIVAL DOCUMENT",34,50);
+    g.fillText("PLACEHOLDER",34,66);
+  });
+}
+function extractCard(){
+  return makeCanvas(300,400,(g,w,h)=>{
+    g.fillStyle="#e7dcc6";g.fillRect(0,0,w,h);
+    g.strokeStyle="rgba(90,70,45,0.3)";g.strokeRect(20,20,w-40,h-40);
+    g.fillStyle="rgba(80,60,40,0.55)";g.font="9px Consolas,monospace";g.fillText("LITERATURE EXCERPT · RE-TYPESET",34,48);
+    g.fillStyle="#2a231a";g.font="600 16px Cambria,serif";g.fillText("Cauchy (1842)",34,96);
+    g.font="11px Consolas,monospace";g.fillStyle="rgba(70,56,40,0.75)";
+    g.fillText("Mémoire sur les équations",34,124);
+    g.fillText("aux dérivées partielles",34,142);
+    g.font="600 16px Cambria,serif";g.fillStyle="#2a231a";g.fillText("Kovalevskaya (1874)",34,196);
+    g.font="11px Consolas,monospace";g.fillStyle="rgba(70,56,40,0.75)";
+    g.fillText("Zur Theorie der partiellen",34,224);
+    g.fillText("Differentialgleichungen",34,242);
+    g.fillStyle="rgba(120,50,40,0.4)";g.font="10px Consolas,monospace";g.fillText("normal form required",34,300);
+  });
+}
+function timelineCard(){
+  return makeCanvas(360,240,(g,w,h)=>{
+    g.fillStyle="#0d1014";g.fillRect(0,0,w,h);
+    g.strokeStyle="rgba(224,129,60,0.5)";g.lineWidth=1.5;g.beginPath();g.moveTo(20,140);g.lineTo(w-20,140);g.stroke();
+    const pts=[["1842","Cauchy"],["1856","Briot–Bouquet"],["1874","Kovalevskaya"]];
+    pts.forEach((p,i)=>{
+      const x=60+i*120;
+      g.fillStyle="rgba(224,129,60,0.9)";g.beginPath();g.arc(x,140,4,0,Math.PI*2);g.fill();
+      g.fillStyle="rgba(232,220,196,0.9)";g.font="600 13px Consolas,monospace";g.fillText(p[0],x-14,124);
+      g.fillStyle="rgba(150,160,165,0.8)";g.font="9px Consolas,monospace";g.fillText(p[1],x-20,162);
+    });
+  });
+}
+for(const k in SRC){
+  const im=new Image();
+  im.onload=()=>{IMG[k]=im;readyCount++;};
+  im.onerror=()=>{readyCount++;};
+  im.src=SRC[k];
+}
+IMG.placeholder=placeholderDoc();
+IMG.extract=extractCard();
+IMG.timeline=timelineCard();
+
+/* ---------- 绘制基座 ---------- */
+function desk(t,bright){
+  const g=CX.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#080604");g.addColorStop(.55,"#100c07");g.addColorStop(1,"#19120a");
+  CX.fillStyle=g;CX.fillRect(0,0,W,H);
+  for(let i=0;i<46;i++){const y=i*16+4,r=rng(300+i);CX.strokeStyle="rgba(80,58,38,"+(0.02+r()*0.05)+")";CX.lineWidth=1+r()*2;CX.beginPath();for(let x=0;x<=W;x+=52)CX.lineTo(x,y+Math.sin(x*0.01+i)*2);CX.stroke();}
+  const lg=CX.createRadialGradient(1080,300,20,1080,300,760);
+  lg.addColorStop(0,"rgba(255,206,150,"+(0.16*bright).toFixed(3)+")");lg.addColorStop(1,"rgba(255,170,90,0)");
+  CX.fillStyle=lg;CX.fillRect(0,0,W,H);
+}
+function flame(t,bright){
+  const cx=1108,cy=330,fl=1+0.10*noise(t*7.7,1.3);
+  const g=CX.createRadialGradient(cx,cy-20,4,cx,cy-20,430*fl);
+  g.addColorStop(0,"rgba(255,226,168,"+(0.34*bright*fl).toFixed(3)+")");
+  g.addColorStop(.3,"rgba(255,190,120,0.10)");
+  g.addColorStop(1,"rgba(255,150,80,0)");
+  CX.fillStyle=g;CX.fillRect(0,0,W,H);
+  CX.fillStyle="rgba(36,26,16,0.9)";CX.beginPath();CX.ellipse(cx,cy+22,36,9,0,0,Math.PI*2);CX.fill();
+  CX.fillStyle="rgba(190,150,90,0.5)";CX.fillRect(cx-6,cy-2,12,24);
+  CX.save();CX.translate(cx,cy-8);
+  const fg=CX.createRadialGradient(0,-8,2,0,-6,20);
+  fg.addColorStop(0,"rgba(255,250,225,0.98)");fg.addColorStop(.5,"rgba(255,206,120,0.9)");fg.addColorStop(1,"rgba(255,140,60,0)");
+  CX.fillStyle=fg;CX.beginPath();CX.ellipse(0,-10,9,22,0,0,Math.PI*2);CX.fill();CX.restore();
+}
+function paperRect(t){
+  // 纸张位置：I1/I2 在左中，P 段左移变窄
+  const p=clamp((t-75)/6,0,1);
+  return {x:lerp(210,392,p), y:lerp(110,118,p), w:lerp(760,792,p), h:lerp(470,468,p), rot:lerp(-0.01,0,p)};
+}
+function drawPaper(t,bright){
+  const appear=clamp((t-4.0)/4.0,0,1);
+  if(appear<=0.01)return;
+  const p=paperRect(t);
+  CX.save();CX.globalAlpha=appear;CX.translate(p.x,p.y);CX.rotate(p.rot);
+  CX.shadowColor="rgba(0,0,0,0.7)";CX.shadowBlur=36;CX.shadowOffsetY=16;
+  CX.fillStyle="#dbcfb4";CX.fillRect(0,0,p.w,p.h);
+  CX.shadowBlur=0;CX.shadowOffsetY=0;
+  const fr=rng(11);
+  for(let i=0;i<220;i++){CX.strokeStyle="rgba(110,90,60,"+(0.02+fr()*0.04)+")";CX.lineWidth=.7;const x=fr()*p.w,y=fr()*p.h;CX.beginPath();CX.moveTo(x,y);CX.lineTo(x+4+fr()*18,y+(fr()-.5)*2);CX.stroke();}
+  // 光照：右亮左暗
+  const lg=CX.createLinearGradient(0,0,p.w,0);
+  lg.addColorStop(0,"rgba(25,18,10,0.55)");lg.addColorStop(.55,"rgba(30,22,12,0.15)");lg.addColorStop(1,"rgba(255,232,185,"+(0.10+0.10*bright).toFixed(3)+")");
+  CX.fillStyle=lg;CX.fillRect(0,0,p.w,p.h);
+  CX.strokeStyle="rgba(90,70,45,0.25)";CX.lineWidth=1;CX.strokeRect(26,24,p.w-52,p.h-48);
+  CX.restore();
+}
+
+/* ---------- 文本 ---------- */
+function wrap(text,size,font,maxW){
+  CX.font=font;
+  const units=text.split(/(\s+)/);const lines=[];let cur="";
+  for(const u of units){
+    const test=cur+u;
+    if(CX.measureText(test).width>maxW && cur){lines.push(cur);cur=u.trimStart();}
+    else cur=test;
+    // 中文逐字断行
+    while(CX.measureText(cur).width>maxW){
+      let cut=cur.length-1;
+      while(cut>1 && CX.measureText(cur.slice(0,cut)).width>maxW) cut--;
+      lines.push(cur.slice(0,cut));cur=cur.slice(cut);
+    }
+  }
+  if(cur)lines.push(cur);
+  return lines;
+}
+const DSTYLE={
+  theorem:{size:46,font:"600 %dpx 'Cambria','Noto Serif SC',serif",color:"rgba(35,28,19,0.96)",y:250,max:720},
+  statement:{size:30,font:"400 %dpx 'Cambria','Noto Serif SC',serif",color:"rgba(33,26,17,0.95)",y:250,max:680},
+  formula:{size:44,font:"italic %dpx 'Cambria Math',serif",color:"rgba(30,24,15,0.96)",y:252,max:680},
+  history:{size:27,font:"400 %dpx 'Cambria','Noto Serif SC',serif",color:"rgba(31,24,16,0.95)",y:250,max:470},
+  close:{size:40,font:"400 %dpx 'Cambria','Noto Serif SC',serif",color:"rgba(35,28,19,0.96)",y:250,max:680}
+};
+function drawDisplays(t){
+  for(const d of C.displays){
+    const a=clamp((t-d.t0)/0.8,0,1)*clamp((d.t0+d.dur-t)/0.7,0,1);
+    if(a<=0.01)continue;
+    const st=DSTYLE[d.style]||DSTYLE.statement;
+    const font=st.font.replace("%d",String(st.size));
+    const isP=t>=75;
+    const inHistory=t>=32&&t<68;
+    const maxW=isP?700:(inHistory?470:st.max);
+    const cx=isP?780:(inHistory?452:560);
+    const lines=wrap(d.text,st.size,font,maxW);
+    CX.save();CX.globalAlpha=a;CX.textAlign="center";
+    CX.font=font;CX.fillStyle=st.color;
+    CX.shadowColor="rgba(0,0,0,0.18)";CX.shadowBlur=3;
+    const lh=st.size*1.45;
+    const y0=st.y-(lines.length-1)*lh/2+(1-a)*8;
+    lines.forEach((ln,i)=>CX.fillText(ln,cx,y0+i*lh));
+    if(d.style==="theorem"){
+      const w=Math.min(maxW,CX.measureText(lines[0]||"").width)+40;
+      CX.strokeStyle="rgba(224,129,60,0.5)";CX.lineWidth=1.2;
+      CX.beginPath();CX.moveTo(cx-w/2,y0+lh*lines.length-8);CX.lineTo(cx+w/2,y0+lh*lines.length-8);CX.stroke();
+    }
+    CX.shadowBlur=0;CX.textAlign="left";CX.restore();
+  }
+}
+
+/* ---------- 照片卡 ---------- */
+function agedCard(img,w,h,label){
+  CX.fillStyle="#c8bca4";CX.fillRect(-w/2-5,-h/2-5,w+10,h+10);
+  const off=document.createElement("canvas");off.width=Math.max(2,Math.round(w));off.height=Math.max(2,Math.round(h));
+  const g=off.getContext("2d");
+  g.filter="grayscale(0.7) sepia(0.38) contrast(1.06) brightness(0.9)";
+  try{g.drawImage(img,0,0,w,h);}catch(e){g.fillStyle="#333";g.fillRect(0,0,w,h);}
+  CX.drawImage(off,-w/2,-h/2,w,h);
+  const vg=CX.createLinearGradient(0,-h/2,0,h/2);
+  vg.addColorStop(0,"rgba(20,12,4,0.28)");vg.addColorStop(.4,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(20,12,4,0.34)");
+  CX.fillStyle=vg;CX.fillRect(-w/2,-h/2,w,h);
+  CX.strokeStyle="rgba(60,48,32,0.5)";CX.lineWidth=1.2;CX.strokeRect(-w/2,-h/2,w,h);
+  if(label){
+    CX.fillStyle="rgba(10,8,6,0.45)";CX.fillRect(-w/2,h/2-20,w,20);
+    CX.fillStyle="rgba(232,220,196,0.8)";CX.font="8px 'Consolas',monospace";CX.textAlign="center";
+    CX.fillText(label,0,h/2-6);CX.textAlign="left";
+  }
+}
+function photoPositions(t){
+  // I2：右侧错落落下；P 段：移到左侧列作陪衬
+  const base=[
+    {x:980,y:290,w:210,h:265,rot:0.012},
+    {x:1090,y:420,w:150,h:190,rot:-0.02},
+    {x:830,y:360,w:170,h:205,rot:0.02},
+    {x:960,y:500,w:160,h:200,rot:-0.015},
+    {x:760,y:520,w:180,h:120,rot:0.01},
+    {x:1120,y:250,w:170,h:115,rot:-0.01}
+  ];
+  const left=[
+    {x:200,y:220,w:150,h:180,rot:-0.02},
+    {x:200,y:360,w:120,h:150,rot:0.015},
+    {x:200,y:490,w:130,h:160,rot:-0.01},
+    {x:200,y:620,w:120,h:90,rot:0.02},
+    {x:200,y:400,w:120,h:80,rot:-0.01},
+    {x:200,y:300,w:140,h:100,rot:0.015}
+  ];
+  const p=clamp((t-75)/7,0,1);
+  return base.map((b,i)=>{
+    const l=left[i];
+    return {x:lerp(b.x,l.x,p),y:lerp(b.y,l.y,p),w:lerp(b.w,l.w,p),h:lerp(b.h,l.h,p),rot:lerp(b.rot,l.rot,p)};
+  });
+}
+function drawPhotos(t){
+  if(t<33.3)return;
+  const pos=photoPositions(t);
+  C.photos.forEach((ph,i)=>{
+    const a=clamp((t-ph.t0)/0.8,0,1)*clamp((ph.t0+ph.dur-t)/0.9,0,1);
+    if(a<=0.01)return;
+    const img=IMG[ph.asset];if(!img)return;
+    const p=pos[i%C.photos.length];
+    const drop=(1-easeOut(clamp((t-ph.t0)/0.8,0,1)))*26;
+    CX.save();CX.globalAlpha=a*(t>=75?0.78:1);
+    CX.translate(p.x,p.y-drop);CX.rotate(p.rot);
+    agedCard(img,p.w,p.h,ph.label);
+    CX.restore();
+  });
+}
+
+/* ---------- 打字机（P 段）：像在纸上书写，自上而下、自左而右，多行保留 ---------- */
+let WRITE=null;
+function buildWriteLines(){
+  const fontOf=(st)=>st==="heading"?"600 30px 'Cambria','Noto Serif SC',serif":"400 28px 'Cambria','Noto Serif SC',serif";
+  const maxW=620, x0=432, y0=236, lh=46;
+  const out=[]; let cursor=76.0;
+  for(const u of C.units){
+    for(const ln of u.lines){
+      const step={"1/12":1/6,"1/8":0.25,"1/16":0.125}[ln.grid]||1/6;
+      const chars=Array.from(ln.text);
+      const rows=[]; let cur=[];
+      for(const ch of chars){
+        cur.push(ch);
+        CX.font=fontOf(ln.style);
+        if(CX.measureText(cur.join("")).width>maxW){cur.pop();rows.push(cur);cur=[ch];}
+      }
+      if(cur.length)rows.push(cur);
+      for(const row of rows){
+        out.push({row, y:y0+out.length*lh, style:ln.style, step, ct0:cursor});
+        cursor+=row.length*step;
+      }
+      cursor+=ln.hold_s||0.5;
+    }
+  }
+  return out;
+}
+function drawTyped(t){
+  if(!WRITE)WRITE=buildWriteLines();
+  if(!WRITE.length)return;
+  CX.save();CX.textAlign="left";
+  for(const w of WRITE){
+    const shown=Math.max(0,Math.min(w.row.length,Math.floor((t-w.ct0)/w.step)+1));
+    if(shown>0){
+      const text=w.row.slice(0,shown).join("");
+      CX.font=w.style==="heading"?"600 30px 'Cambria','Noto Serif SC',serif":"400 28px 'Cambria','Noto Serif SC',serif";
+      CX.fillStyle=w.style==="heading"?"rgba(30,24,15,0.97)":"rgba(33,26,17,0.95)";
+      CX.fillText(text,432,w.y);
+      if(shown<w.row.length){
+        const tw=CX.measureText(text).width;
+        CX.fillStyle="rgba(150,60,30,0.8)";CX.fillRect(432+tw+2,w.y-24,2,26);
+      }
+    }
+  }
+  CX.restore();
+}
+
+function renderAt(t){
+  T=t;
+  const bright=0.7+0.3*Math.sin(clamp(t/95,0,1)*Math.PI);
+  CX.setTransform(1,0,0,1,0,0);CX.clearRect(0,0,W,H);
+  desk(t,bright);
+  flame(t,bright);
+  drawPaper(t,bright);
+  drawPhotos(t);
+  drawDisplays(t);
+  drawTyped(t);
+  // 转场：74.2–75.2 悬置/压暗
+  const sus=clamp((t-74.2)/0.5,0,1)*clamp((75.2-t)/0.5,0,1);
+  if(sus>0.01){CX.fillStyle="rgba(0,0,0,"+(0.45*sus).toFixed(3)+")";CX.fillRect(0,0,W,H);}
+  // 颗粒/暗角
+  const r=rng(Math.floor(t*30)+5);
+  CX.fillStyle="rgba(255,255,255,0.04)";for(let i=0;i<900;i++)CX.fillRect(r()*W,r()*H,1,1);
+  const vg=CX.createRadialGradient(W/2,H/2,H*0.35,W/2,H/2,H*0.95);
+  vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,0.58)");
+  CX.fillStyle=vg;CX.fillRect(0,0,W,H);
+  return true;
+}
+function loadEpisode(json){
+  C=json;
+  for(const u of C.units) for(const ln of u.lines){ if(ln.delay0===undefined) ln.delay0=0; }
+  // 依次排布 unit 内行
+  for(const u of C.units){
+    let acc=0;
+    for(const ln of u.lines){ ln.delay0=acc; const step={"1/12":1/6,"1/8":0.25,"1/16":0.125}[ln.grid]||1/6; acc+=Array.from(ln.text).length*step+ln.hold_s; }
+  }
+  window.__ready=true;renderAt(0);return true;
+}
+window.loadEpisode=loadEpisode;window.renderAt=renderAt;window.__film={seek:renderAt};
+window.__ready=true;
+</script>
+</body>
+</html>
